@@ -131,7 +131,18 @@ function events() {
 }
 function toast(s, t) { const e = document.createElement('div'); e.className = 't' + t; e.textContent = s; $('toast').append(e); while ($('toast').childElementCount > 3) $('toast').firstChild.remove(); setTimeout(() => e.remove(), 2800); }
 let capT; function caption(n) { const c = $('cap'); c.textContent = '이번 역은 ' + (n + '역').replace('역역', '역') + '입니다'; c.hidden = false; clearTimeout(capT); capT = setTimeout(() => c.hidden = true, 3200); }
-function front() { const a = S.units.filter(u => !u.team && u.k !== 'thief' && !u.board).map(u => u.p.x), b = S.units.filter(u => u.team && u.k !== 'thief' && !u.board).map(u => u.p.x), t0 = targetCar(0) * CW + 4.5, t1 = targetCar(1) * CW + 4.5; if (S.over) return camX; if (a.length && b.length) { let best = 1e9, m = camX; for (const x of a) for (const y of b) if (Math.abs(x - y) < best) { best = Math.abs(x - y); m = (x + y) / 2; } return m; } return a.length ? lerp(Math.max(...a), t0, .5) : t0 < t1 ? t0 : (t0 + t1) / 2; }
+// 카메라가 볼 곳: 적과 가장 많이 뒤엉킨 무리. 자전거와 소매치기는 돌아다니기만 해서 빼고, 보던 싸움이 비슷하게 크면 계속 본다
+let foc = null;
+function front() {
+  if (S.over) return camX;
+  const L = S.units.filter(u => !u.board && u.st !== 'ko' && u.k !== 'bike' && u.k !== 'thief'), heat = L.map(u => { let h = 0; for (const v of L) if (v.team !== u.team) { const d = Math.abs(v.p.x - u.p.x); if (d < 3) h += 1 - d / 3; } return Math.min(h, 3); });
+  let best = 0, at = null;
+  L.forEach((u, i) => { if (!heat[i]) return; let s = 0, x = 0; L.forEach((v, j) => { if (Math.abs(v.p.x - u.p.x) < 3) { s += heat[j]; x += heat[j] * v.p.x; } }); x /= s; if (foc != null && Math.abs(x - foc) < 3) s *= 1.5; if (s > best) { best = s; at = x; } });
+  if (at != null) return foc = at;
+  foc = null; const a = L.filter(u => !u.team).map(u => u.p.x), b = L.filter(u => u.team).map(u => u.p.x), t0 = targetCar(0) * CW + 4.5, t1 = targetCar(1) * CW + 4.5;
+  if (a.length && b.length) { let near = 1e9, m = camX; for (const x of a) for (const y of b) if (Math.abs(x - y) < near) { near = Math.abs(x - y); m = (x + y) / 2; } return m; }
+  return a.length ? lerp(Math.max(...a), t0, .5) : (t0 + t1) / 2;
+}
 function btns(L) { $('go').innerHTML = ''; L.forEach(([t, s, f, m]) => { const b = document.createElement('button'); b.className = m ? 'm' : ''; b.textContent = t; if (s) { const q = document.createElement('small'); q.textContent = s; b.append(q); } b.onclick = () => { AU.init(); f(); }; $('go').append(b); }); }
 function show(m) {
   mode = m; AU.music(m === 'title' && 'lobby'); if (m === 'title') { $('ov').hidden = true; zm = 1; Menu.show(); return; }
@@ -139,7 +150,7 @@ function show(m) {
   if (m === 'pause') { T.textContent = '잠시 정차'; M.innerHTML = '<p>앞 열차와의 간격 조정으로 잠시 정차하고 있습니다.</p><p><b>떼는 힘을 이기고, 힘은 재주를 이기고, 재주는 떼를 이긴다.</b> 카드의 ▲는 지금 유리, ▼는 불리하다는 뜻입니다. 다친 적은 버티는 힘이 약해져 칸을 빼앗기 쉽습니다.</p><p>숫자 키 1~4로 카드를 고르고, R 키로 환승(역마다 한 번 카드 교체)하고, 스페이스로 비상 손잡이를 당깁니다. 화면을 끌면 옆 칸으로 움직이고, 마우스 휠이나 두 손가락으로 확대하고 축소합니다.</p>'; btns([['계속하기', '', resume, 1], ['로비로 나가기', '', title]]); }
   if (m === 'over') { const o = S.over, s = S.stat; T.textContent = o.t === 0 ? '열차 접수!' : o.t === 1 ? '강제 하차' : '무승부'; M.innerHTML = `<p>${o.why}.</p><p>${s.good[0] + s.bad[0] > 3 ? `유리한 카드 ${s.good[0]}장, 불리한 카드 ${s.bad[0]}장.${s.bad[0] > s.good[0] ? ' 적 승강장을 보고 상성을 맞추면 훨씬 쉬워진다.' : ''}</p><p>` : ''}쓰러뜨린 적 ${s.kill[0]}명, 점령 ${s.cap[0]}번, 합승 ${s.combo[0]}번, 비상 손잡이 ${s.brake[0]}번, 소매치기 수입 ${s.steal[0].toFixed(1)}원.</p>${res ? `<p class="pts">${res.d > 0 ? '+' : ''}${res.d}점, 지금 ${res.pts}점${res.up ? `. 새 등급: ${res.up}` : ''}</p>` : ''}<div id="got"></div><div id="mvp"></div>`; if (res) { if (res.got.length) { AU.fx('ace'); for (const k of res.got) { const e = document.createElement('div'); e.append(face(k, 220)); e.insertAdjacentHTML('beforeend', `<p><small>새 카드 획득!</small><b>${K[k].n}</b><span>${K[k].d}</span></p>`); $('got').append(e); } } else if (res.next) $('got').innerHTML = `<p class="up">다음 카드 ${K[res.next[0]].n}까지 ${res.next[1] - res.pts}점</p>`; } const v = S.mvp[0]; if (v) { $('mvp').append(face(v.k)); const e = document.createElement('div'); e.innerHTML = '<small>오늘의 승객</small><b></b><span></span>'; e.children[1].textContent = `${K[v.k].n} ${v.nm}씨`; e.children[2].textContent = `혼자서 ${v.kl}명을 쓰러뜨렸다`; $('mvp').append(e); } btns([['다시 싸우기', '새 상대를 만난다', () => { Menu.show('battle'); $('ov').hidden = true; Menu.again(); }, 1], ['로비로', '덱을 고친다', title]]); }
 }
-function start(i, m, d, foe) { diff = i; mult = m; foeN = foe.n; res = null; newGame(m, false, d, foe.d); S.wit = [1, [1, 1.8, 2.6][i]]; $('toast').innerHTML = ''; handKey = mapKey = ''; pk[0] = pk[1] = 'x'; camX = END / 2; manual = 0; camTo = null; zm = 1; swapping = false; tip = Menu.fresh ? 0 : 9; resume(); }
+function start(i, m, d, foe) { diff = i; mult = m; foeN = foe.n; res = null; newGame(m, false, d, foe.d); S.wit = [1, [1, 1.8, 2.6][i]]; $('toast').innerHTML = ''; handKey = mapKey = ''; pk[0] = pk[1] = 'x'; camX = END / 2; foc = null; manual = 0; camTo = null; zm = 1; swapping = false; tip = Menu.fresh ? 0 : 9; resume(); }
 // 첫 판에만 나오는 안내: 지금 필요한 것 하나씩
 let tip = 9, tipT = 0; const TIPS = [['누른 카드는 다음 역에서 탄다', () => S.t > 1], ['▲ 카드가 지금 적에게 유리하다', () => S.st > 0 && S.ph === 'run'], ['환승: 역마다 카드 한 장 공짜 교체', () => S.st > 1 && S.swap[0]], ['칸을 채우면 점령. 다친 적은 잘 밀린다', () => S.st > 2], ['비상 손잡이를 당기면 적이 다 넘어진다', () => canBrake(0)]];
 function tips(dt) { const e = $('tip'); if ((tipT -= dt) > 0) return; if (!e.hidden) e.hidden = true; if (tip < TIPS.length && !S.over && TIPS[tip][1]()) { e.textContent = TIPS[tip++][0]; e.hidden = false; tipT = 5.5; } }
