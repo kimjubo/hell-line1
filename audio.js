@@ -44,7 +44,26 @@ const AU = (() => {
     if (bar % 2 && i === 8) for (const [q, n] of [[0, 12], [1, 7], [2, third], [3, 0]]) pluck(root + n, t + q * st, .2); // 가야금 추임새
     if (k === SLEN * 2 - 1) { song = (song + 1) % SONGS.length; return st + (pos = 0); } return st;
   }
-  function music(go) { playing = go; clearInterval(timer); if (!go || !ac) return; next = now() + .1; const run = () => { if (document.hidden) { next = now() + .2; return; } if (next < now() - .3) next = now() + .05; while (next < now() + .7) { next += sched(pos++, next); } }; run(); timer = setInterval(run, 160); }
+  /* 대기 화면: 환승역 안내방송이 떠오르는 자진모리장단. 대금과 가야금이 가락을 주고받는다. 가락은 새로 지었다 */
+  const LST = .158, LKEY = 62, LA = P('7/3 9/2 12/1 14/3 12/3  9/2 12/1 9/2 7/1 4~/6  7/2 4/1 2/3 4/2 7/1 9/3  7~/9 -/3  12/3 14/2 16/1 14/3 12/3  9/2 7/1 9/2 12/1 14~/6  16/2 14/1 12/2 9/1 7/2 9/1 12/3  12~/9 -/3'),
+    LB = P('19/3 16/2 14/1 16/3 14/3  12/2 14/1 12/2 9/1 12~/6  9/2 12/1 14/3 16/2 14/1 12/3  14~/9 -/3  16/2 19/1 16/2 14/1 12/3 9/3  7/2 9/1 12/2 9/1 7~/6  4/2 7/1 9/2 12/1 14/2 9/1 14/3  12~/9 -/3'), LCH = [[0, 9, 7, 0, 0, 7, 5, 0], [0, 9, 5, 7, 0, 9, 7, 0]];
+  let track = 'fight', lpos = 0;
+  // 한 바퀴는 네 절: 가야금 → 대금 → 대금(높은 가락) → 함께
+  function lobby(k, t) {
+    const st = LST, i = k % 12, bar = Math.floor(k / 12) % 8, part = Math.floor(k / 96) % 4, hi = part >= 2 ? 1 : 0, S1 = hi ? LB : LA, c = LCH[hi][bar], lo = LKEY + c - (c > 4 ? 24 : 12), full = part > 0;
+    if (k % 384 === 0) [0, 4, 7, 12].forEach((n, q) => tone(hz(LKEY + 12 + n), .9, .13, 'sine', hz(LKEY + 12 + n), t + q * .1, bgm)); // 딩동댕동
+    // 장구: 덩 · · 쿵 · · 쿵 · 덕 쿵 덕 ·
+    if (i === 0) deong(t, .42); if (i === 3 || i === 6 || i === 9) kung(t, .26); if (full && (i === 8 || i === 10)) deok(t, .13); if (bar === 7 && i > 8 && full) deok(t, .16);
+    if (i === 0 || i === 6) { pluck(lo, t, .42); pluck(lo + 7, t + .02, .22); }
+    if (full && (i === 2 || i === 5 || i === 11)) pluck(LKEY + c + [0, 7, 4][(i + 1) / 3 % 3 | 0] - (c > 6 ? 12 : 0), t, .17);
+    for (const [p, n, d, b] of S1.o) if (p === k % 96) { const N = LKEY + n; if (part !== 2) { pluck(N, t, part === 1 ? .28 : .6, b); if (d >= 6) { pluck(N - 5, t + st * 3, .22); pluck(N, t + st * 4, .24); } } if (part) daegeum(N, t, d * st * .95, .15); }
+    return st;
+  }
+  function music(go) {
+    const want = go === 'lobby' ? 'lobby' : 'fight', swap = go && want !== track; if (go) { if (swap && want === 'lobby') lpos = 0; track = want; } playing = go; clearInterval(timer); if (!go || !ac) return; next = now() + .1;
+    if (swap) { const g = bgm.gain, t = now(); g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .5); g.setValueAtTime(.36, t + .85); next = t + .85; }
+    const run = () => { if (document.hidden) { next = now() + .2; return; } if (next < now() - .3) next = now() + .05; while (next < now() + .7) { next += track === 'lobby' ? lobby(lpos++, next) : sched(pos++, next); } }; run(); timer = setInterval(run, 160);
+  }
   function duck(sec, to = .09) { if (!ac) return; const g = bgm.gain, t = now(); g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + .15); g.setValueAtTime(to, t + sec); g.linearRampToValueAtTime(.36, t + sec + .8); }
 
   /* 사람 목소리: voices.js에 배역마다 다른 화자로 녹음해 둔 대사를 튼다 */
@@ -118,6 +137,6 @@ const AU = (() => {
     hush, set onsay(f) { onsay = f; }, get talking() { return performance.now() < busy; },
     // 터널의 어둠 속에서는 음악이 벽 너머처럼 살짝 먹먹해진다
     dark(v) { if (!ac || Math.abs(v - dark) < .04) return; dark = v; lpf.frequency.setTargetAtTime(16000 * Math.pow(.2, v), now(), .12); },
-    toggle() { on = !on; if (out) out.gain.value = on ? .8 : 0; if (!on) hush(); return on; }, sched,
+    toggle() { on = !on; if (out) out.gain.value = on ? .8 : 0; if (!on) hush(); return on; }, sched, lobby, get track() { return track; },
   }; return api;
 })();
