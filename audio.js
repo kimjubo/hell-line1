@@ -1,10 +1,11 @@
 // 소리: 전부 합성음. 가야금은 뜯는 줄을 흉내 내는 카플러스-스트롱 방식, 안내방송과 대사는 voices.js의 녹음
 const AU = (() => {
+  const BGM = .432; // 음악 크기
   let lpf, dark = 0, ac, out, bgm, fxg, hits, nb, on = true, timer, next = 0, step = 0, playing = false, strings = {}, last = {}, busy = 0;
   const hz = n => 440 * Math.pow(2, (n - 69) / 12), now = () => ac.currentTime;
   function init(ctx) {
     if (ac) { ac.resume && ac.resume().catch(() => { }); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A && !ctx) return; ac = ctx || new A(); out = ac.createGain(); out.gain.value = on ? .8 : 0; const c = ac.createDynamicsCompressor(); out.connect(c); c.connect(ac.destination);
-    bgm = ac.createGain(); bgm.gain.value = .36; lpf = ac.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 16000; bgm.connect(lpf); lpf.connect(out); fxg = ac.createGain(); fxg.gain.value = 1.15; fxg.connect(out); hits = ac.createGain(); hits.gain.value = 1.7; hits.connect(out);
+    bgm = ac.createGain(); bgm.gain.value = BGM; lpf = ac.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 16000; bgm.connect(lpf); lpf.connect(out); fxg = ac.createGain(); fxg.gain.value = 1.15; fxg.connect(out); hits = ac.createGain(); hits.gain.value = 1.7; hits.connect(out);
     nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; if (ac.resume && !ctx) ac.resume().catch(() => { });
   }
   function tone(f, t, vol, type = 'sine', f2 = f, at = now(), dst = fxg) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), at + t); g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at + t); o.connect(g); g.connect(dst); o.start(at); o.stop(at + t + .02); }
@@ -61,10 +62,10 @@ const AU = (() => {
   }
   function music(go) {
     const want = go === 'lobby' ? 'lobby' : 'fight', swap = go && want !== track; if (go) { if (swap && want === 'lobby') lpos = 0; track = want; } playing = go; clearInterval(timer); if (!go || !ac) return; next = now() + .1;
-    if (swap) { const g = bgm.gain, t = now(); g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .5); g.setValueAtTime(.36, t + .85); next = t + .85; }
+    if (swap) { const g = bgm.gain, t = now(); g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .5); g.setValueAtTime(BGM, t + .85); next = t + .85; }
     const run = () => { if (document.hidden) { next = now() + .2; return; } if (next < now() - .3) next = now() + .05; while (next < now() + .7) { next += track === 'lobby' ? lobby(lpos++, next) : sched(pos++, next); } }; run(); timer = setInterval(run, 160);
   }
-  function duck(sec, to = .09) { if (!ac) return; const g = bgm.gain, t = now(); g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + .15); g.setValueAtTime(to, t + sec); g.linearRampToValueAtTime(.36, t + sec + .8); }
+  function duck(sec, to = .108) { if (!ac) return; const g = bgm.gain, t = now(); g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + .15); g.setValueAtTime(to, t + sec); g.linearRampToValueAtTime(BGM, t + sec + .8); }
 
   /* 사람 목소리: voices.js에 배역마다 다른 화자로 녹음해 둔 대사를 튼다 */
   let onsay = null, vox, cur = null, turn = 0; const clips = new Map(), lastLine = {}, V = () => typeof VOX === 'undefined' ? null : VOX;
@@ -74,13 +75,20 @@ const AU = (() => {
   function say(list, o = {}) {
     list = list.filter(Boolean); if (!on || !list.length) return !on; const t = performance.now(); if (!o.first && t < busy) return true; busy = t + 900 + list.reduce((a, c) => a + c[0].length, 0) * 150;
     stop(); const my = turn; if (onsay) onsay(list[0][0], o);
-    Promise.all(list.map(clip)).then(bs => { if (my !== turn || !on) return; let at0 = now() + .02; if (!vox) { vox = ac.createGain(); vox.gain.value = 1.5; vox.connect(out); } const g = ac.createGain(); g.connect(vox); if (!o.first) duck(bs[0].duration, .2);
+    Promise.all(list.map(clip)).then(bs => { if (my !== turn || !on) return; let at0 = now() + .02; if (!vox) { vox = ac.createGain(); vox.gain.value = 1.5; vox.connect(out); } const g = ac.createGain(); g.connect(vox); if (!o.first) duck(bs[0].duration, .24);
       bs.forEach((b, i) => { const n = ac.createBufferSource(); n.buffer = b; n.connect(g); n.start(at0); at0 += b.duration + .25; cur = { n, g }; }); busy = performance.now() + (at0 - now()) * 1000; }).catch(() => { busy = 0; });
     return true;
   }
   const call = (...k) => { const v = V(); return v ? k.map(x => v.call[x]) : []; };
   function line(k) { const v = V(), a = v && v.line[k]; if (!a) return []; let i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === lastLine[k]) i = (i + 1) % a.length; lastLine[k] = i; return [a[i]]; }
-  const hush = () => { busy = 0; if (ac) stop(); };
+  // 추임새. n: 0 맞을 때, 1 밀릴 때, 2 기세 좋을 때. 안내방송과 카드 대사가 나오는 동안엔 참고, 음악은 줄이지 않는다
+  let shoutT = 0, lastS = '';
+  function shout(k, n, pan = 0) {
+    const v = V(), c = v && v.shout && v.shout[k] && v.shout[k][n], t = performance.now(); if (!ac || !on || !c || t < shoutT || t < busy || c[0] === lastS) return false; shoutT = t + 1700 + Math.random() * 1700; lastS = c[0];
+    clip(c).then(b => { if (!on || performance.now() < busy) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = .97 + Math.random() * .06; g.gain.value = 1.15; s.connect(g); if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-.7, Math.min(.7, pan)); g.connect(p); p.connect(out); } else g.connect(out); s.start(); if (cur0) try { cur0.stop(); } catch (e) { } cur0 = s; }).catch(() => { }); return true;
+  }
+  let cur0 = null;
+  const hush = () => { busy = 0; if (ac) stop(); if (cur0) { try { cur0.stop(); } catch (e) { } cur0 = null; } };
   // 배역: 목소리, 빠르기, 높이, 대사
   const VO = {
     citizen: ['airy', 1.15, 1.1, ['잠시만요, 저 내려요.', '아, 좀 지나갈게요.', '저 여기서 타야 돼요!']], drunk: ['buttery', .8, .7, ['야아, 딱 한 잔만 더 하자.', '내가 누군지 알아?', '나 안 취했다니까, 진짜.']], rheum: ['rounded', .8, .8, ['아이고, 무릎이야.', '비가 오려나, 삭신이 쑤시네.', '젊은 사람이 좀 비켜 봐.']],
@@ -128,7 +136,7 @@ const AU = (() => {
   };
   const GAP = { hit: 45, swing: 70, land: 90, throw: 60, sermon: 900, arrest: 900 };
   const api = {
-    init, music, UNIT, H, get on() { return on; }, get playing() { return playing; },
+    init, music, UNIT, H, shout, get on() { return on; }, get playing() { return playing; },
     fx(n, e = {}) { if (!ac || !on || !H[n]) return; const t = performance.now(); if (t - (last[n] || 0) < (GAP[n] || 60)) return; last[n] = t; try { H[n](e); } catch (x) { } },
     unit(k) { init(); if (!ac || !on) return; try { UNIT[k](); } catch (x) { } const v = VO[k]; setTimeout(() => { if (on && !say(line(k), { who: k })) babble(mumble(v), .3); }, 420); },
     // 역 안내방송: 차임을 울리고 "ㅇㅇㅇ역"
