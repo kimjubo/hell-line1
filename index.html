@@ -53,6 +53,9 @@ footer{background:var(--panel);padding:10px 16px 12px;border-top:3px solid #0b15
 #bar{flex:1;height:18px;border-radius:9px;background:#0c1a16;overflow:hidden;position:relative}
 #fill{height:100%;width:0;background:var(--lime);border-radius:9px}
 #bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#0c1a16 calc(10% - 2px) 10%)}
+#swp{min-height:44px;padding:3px 12px;border-radius:8px;background:#ffd23c;color:var(--ink);line-height:1.15;flex:none}#swp b{display:block;font-size:15px;font-weight:900}#swp small{font-size:12px}#swp:disabled{background:#3a4b45;color:#aebbb5}#swp[aria-pressed=true]{outline:3px solid #fff}#hand.swapping .card:not(.nx){outline:3px dashed #ffd23c}#hand.swapping .cv{display:none}
+#tip{position:absolute;left:50%;top:34%;transform:translateX(-50%);width:max-content;max-width:min(88%,460px);background:var(--paper);color:var(--ink);font-weight:700;font-size:16px;line-height:1.35;text-align:center;padding:9px 16px;border-radius:10px;pointer-events:none;word-break:keep-all}.lobby #tip{display:none}
+.ty{text-decoration:none;font-weight:900;font-size:13px;color:#fff;border-radius:6px;padding:1px 7px;white-space:nowrap}.ty:empty{display:none}.y0{background:#b3261e}.y1{background:#6a3fb5}.y2{background:#1d6b3a}.card .ty{position:absolute;left:4px;top:4px;z-index:1}.card.good{box-shadow:0 0 0 3px #7be08a,0 4px 0 #0b1512}.mc .ty{position:absolute;right:3px;top:31px;font-size:12px;padding:0 6px}.mc.sm .ty{display:none}.vt{margin-top:6px;display:flex;gap:6px;justify-content:center}
 #queue{font-size:14px;font-weight:700;color:#ffe07a}#queue:empty{display:none}
 #hand{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 92px;gap:9px}
 .card{position:relative;overflow:hidden;background:var(--paper);color:var(--ink);border-radius:9px;padding:0;text-align:left;display:grid;grid-template-columns:88px minmax(0,1fr);height:112px;box-shadow:0 4px 0 #0b1512;transition:transform .12s}
@@ -145,7 +148,8 @@ nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-to
 @media(orientation:landscape) and (min-width:640px) and (max-width:899px){#top{padding-right:calc(var(--pad) + 300px)}#tabs{width:calc(290px + var(--pad))}#tabs button{font-size:16px;gap:5px}#top .who{flex:1}#rec{display:none}}
 @media(prefers-reduced-motion:reduce){.swap .mc,#vs.on .a,#vs.on .b,#brk.ok{animation:none}.mc{transition:none}.swap .mc{outline:3px solid #ffd23c}}
 @media(max-width:900px){#box{grid-template-columns:1fr}.card{grid-template-columns:1fr;height:128px}.card canvas{width:72px;height:92px;margin:auto}.card .tx{padding:0;position:absolute;left:0;right:0;bottom:0;background:var(--paper);text-align:center;padding:4px 2px 6px}.card small{display:none}.card i{bottom:auto;top:4px;left:4px;padding:0 6px}.card b{font-size:14px}#hand{grid-template-columns:repeat(4,minmax(0,1fr)) 60px}.card.nx canvas{width:60px;height:76px}.card.nx b{padding:6px 0}#ov{align-items:start;background:#0c1a16e0}}
-@media(max-width:900px){.card .tag{right:auto;left:4px;bottom:auto;top:28px;font-size:12px;padding:0 6px}}
+@media(max-width:900px){.card .ty{top:28px;font-size:12px;padding:0 6px}.card .tag{right:auto;left:4px;bottom:auto;top:49px;font-size:12px;padding:0 6px}}
+@media(max-width:600px){#tip{top:112px;font-size:14px;padding:5px 12px;max-width:calc(100% - 12px)}}
 @media(max-width:600px){.pl{left:6px;right:6px;max-width:none;top:6px;padding:2px 8px}#pl1{left:6px;right:6px;top:52px}#cap{bottom:84px;font-size:15px}#brk{width:112px}#toast{left:6px;bottom:12px;font-size:14px;max-width:62%}header{padding:7px 10px;gap:7px 10px}#where{flex:1 1 150px}#map{order:3;flex:1 1 100%}footer{padding:8px 8px 10px}#hand{gap:5px;grid-template-columns:repeat(4,minmax(0,1fr)) 50px}#queue{min-width:0}#ctl button{padding:0 8px}#stn{font-size:19px}#sub{white-space:normal;line-height:1.25}}
 @media(max-height:620px) and (min-width:901px){.card{height:92px}.card canvas{height:92px;width:72px}.card{grid-template-columns:72px minmax(0,1fr)}.card small{font-size:13px;margin-top:2px}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}#banner.on{animation:bn2 1.9s both}@keyframes bn2{0%,85%{opacity:1}100%{opacity:0}}}
@@ -159,9 +163,9 @@ nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-to
   <div id="map" role="img" aria-label="점령 상황"><canvas id="mm"></canvas></div>
   <div id="ctl"><button id="spd" aria-label="게임 속도">1배속</button><button id="snd">소리 끄기</button><button id="pau">멈춤</button></div>
 </header>
-<main id="stage"><canvas id="cv" aria-label="지하철 전투 화면"></canvas><canvas id="ovl" aria-hidden="true"></canvas><div id="pl0" class="pl"></div><div id="pl1" class="pl"></div><div id="toast" aria-live="polite"></div><button id="brk" aria-label="비상 손잡이"><i id="bf"></i><b>비상 손잡이</b><span id="bs">0%</span></button><div id="cap" hidden></div><div id="banner" class="han" role="status"></div></main>
+<main id="stage"><canvas id="cv" aria-label="지하철 전투 화면"></canvas><canvas id="ovl" aria-hidden="true"></canvas><div id="pl0" class="pl"></div><div id="pl1" class="pl"></div><div id="toast" aria-live="polite"></div><div id="tip" aria-live="polite" hidden></div><button id="brk" aria-label="비상 손잡이"><i id="bf"></i><b>비상 손잡이</b><span id="bs">0%</span></button><div id="cap" hidden></div><div id="banner" class="han" role="status"></div></main>
 <footer><div id="desk">
-  <div id="fr"><div id="won" class="han">0원</div><div id="bar"><div id="fill"></div></div><div id="queue"></div></div>
+  <div id="fr"><div id="won" class="han">0원</div><div id="bar"><div id="fill"></div></div><div id="queue"></div><button id="swp" aria-label="환승: 카드 한 장 교체"><b>환승</b><small>카드 교체</small></button></div>
   <div id="hand"></div>
 </div></footer>
 </div>
@@ -171,7 +175,7 @@ nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-to
   <section id="p-battle" class="pane" role="tabpanel" aria-labelledby="t-battle"><h1 class="han"><span>지옥철 1호선</span></h1><div id="view"></div>
     <div><div class="lh"><span id="ld">덱 1</span><button id="edit">덱 고치기</button></div><div id="mini"></div></div><div id="trains"></div><button id="fight"><b class="han">전투</b><small id="fs">출근길 타고 출발</small></button></section>
   <section id="p-cards" class="pane" role="tabpanel" aria-labelledby="t-cards" hidden>
-    <div class="dk"><div id="dtabs"></div><div id="deck"></div><div class="dl"><span id="dn"></span><span id="avg"></span></div><div class="tl"><button id="cancel" hidden>교체 취소</button><button id="reco">추천 덱</button><button id="rand">무작위</button><button id="clear">비우기</button></div><p class="tip">누르면 넣고 뺍니다. 끌어서 넣거나 바꿀 수도 있습니다. 길게 누르거나 오른쪽 클릭하면 카드 정보가 나옵니다. 목소리는 모두 기계로 만든 합성 음성입니다.</p></div>
+    <div class="dk"><div id="dtabs"></div><div id="deck"></div><div class="dl"><span id="dn"></span><span id="avg"></span></div><div class="tl"><button id="cancel" hidden>교체 취소</button><button id="reco">추천 덱</button><button id="rand">무작위</button><button id="clear">비우기</button></div><p class="tip">떼 > 힘 > 재주 > 떼 순으로 강합니다. 누르면 넣고 뺍니다. 끌어서 넣거나 바꿀 수도 있습니다. 길게 누르거나 오른쪽 클릭하면 카드 정보가 나옵니다. 목소리는 모두 기계로 만든 합성 음성입니다.</p></div>
     <div><div class="hd"><h2 class="han">전체공격 마법</h2><button id="sort">요금순</button></div><div id="spells"></div><div class="hd"><h2 class="han">승객 20종</h2></div><div id="units"></div></div></section>
   <section id="p-combos" class="pane" role="tabpanel" aria-labelledby="t-combos" hidden><div class="hd"><h2 class="han">같은 역에서 함께 태우면 터지는 합승</h2></div><div id="clist"></div></section>
   <div id="tabs" role="tablist"><button id="t-cards" class="han" role="tab"><svg viewBox="0 0 26 22"><path d="M1 5l9-3 5 16-9 3zM12 1h12v18h-6z"/></svg>카드</button><button id="t-battle" class="han" role="tab"><svg viewBox="0 0 26 22"><path d="M5 1h16l3 4v11l-3 2H5l-3-2V5zm1 3v6h14V4zm0 8v3h3v-3zm11 0v3h3v-3zM5 19h4l-2 3H3zm12 0h4l2 3h-4z"/></svg>전투</button><button id="t-combos" class="han" role="tab"><svg viewBox="0 0 26 22"><path d="M8 2a4 4 0 110 8 4 4 0 010-8zm10 0a4 4 0 110 8 4 4 0 010-8zM1 20c0-6 3-9 7-9 2 0 4 1 5 3 1-2 3-3 5-3 4 0 7 3 7 9z"/></svg>합승</button></div>

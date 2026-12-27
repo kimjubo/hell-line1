@@ -1,7 +1,7 @@
 // 매치 전 메뉴: 전투 / 카드(8장 덱 편성) / 합승
 const Menu = (() => {
   const $ = i => document.getElementById(i), RN = ['흔한 승객', '드문 승객', '귀한 승객', '전설의 승객'], KEY = 'line1.v4';
-  const TRAINS = [['첫차', '한산하다', '적 요금 75%', .75], ['출근길', '대등하다', '적 요금 100%', 1], ['막차', '만만치 않다', '적 요금 125%', 1.25]];
+  const TRAINS = [['첫차', '한산하다', '적 요금 75%', .75], ['출근길', '대등하다', '적 요금 100%', 1], ['막차', '만만치 않다', '적 요금 112%', 1.12]];
   const RANK = [[0, '무임승차'], [100, '입석 승객'], [250, '단골 승객'], [450, '정기권 소지자'], [700, '지정석의 주인'], [1000, '1호선의 전설']];
   const BASE = [['citizen', 'drunk', 'drunk', 'bike', 'hw', 'sw', 'cop', 'shock'], ['spread', 'citizen', 'citizen', 'gym', 'yogurt', 'drunk', 'gongik', 'alert'], ['streamer', 'bboy', 'zombie', 'zombie', 'drunk', 'musical', 'sw', 'gas']];
   let st = { decks: BASE.map(d => [...d]), cur: 0, pts: 0, win: 0, lose: 0, train: 1 }, tab = 'battle', face, go, pick = null, vsT = 0, order = 'cost', foe = null;
@@ -12,7 +12,7 @@ const Menu = (() => {
   const deck = () => st.decks[st.cur], cnt = k => deck().filter(x => x === k).length, avg = () => deck().length ? deck().reduce((a, k) => a + K[k].cost, 0) / deck().length : 0;
   const rank = () => { let i = 0; RANK.forEach((r, n) => { if (st.pts >= r[0]) i = n; }); return i; };
   const has = c => c.a === c.b ? cnt(c.a) > 1 : cnt(c.a) && cnt(c.b);
-  function card(k, w, cls = '', n = '') { const b = document.createElement('button'); b.className = 'mc r' + K[k].r + ' ' + cls; b.append(face(k, w)); b.insertAdjacentHTML('beforeend', `<i>${K[k].cost}원</i><b>${K[k].n}</b>${n}`); b.setAttribute('aria-label', K[k].n + ' ' + K[k].cost + '원'); return b; }
+  function card(k, w, cls = '', n = '') { const b = document.createElement('button'); b.className = 'mc r' + K[k].r + ' ' + cls; b.append(face(k, w)); b.insertAdjacentHTML('beforeend', `<i>${K[k].cost}원</i><b>${K[k].n}</b>${n}${TYPE[k] == null ? '' : `<s class="ty y${TYPE[k]}">${TY[TYPE[k]]}</s>`}`); b.setAttribute('aria-label', K[k].n + ' ' + K[k].cost + '원'); return b; }
   function draw() {
     const d = deck(), full = d.length === DSIZE, i = rank(), nx = RANK[i + 1];
     $('rk').textContent = RANK[i][1]; $('pt').textContent = st.pts + '점'; $('pf').style.width = (nx ? (st.pts - RANK[i][0]) / (nx[0] - RANK[i][0]) * 100 : 100) + '%'; $('rec').textContent = st.win + '승 ' + st.lose + '패';
@@ -59,7 +59,7 @@ const Menu = (() => {
   const word = (v, a) => a[v < a[0] ? 1 : v < a[2] ? 3 : 4];
   function sheet(k, slot) {
     const u = K[k], n = cnt(k), full = deck().length >= DSIZE, S = $('sheet'); S.hidden = false; const box = S.firstElementChild; box.innerHTML = ''; box.className = 'r' + u.r; box.append(face(k, 330)); const spd = word(u.spd, [1.5, '느림', 2, '보통', '빠름']);
-    box.insertAdjacentHTML('beforeend', `<div><small>${u.spell ? '전체공격 마법' : RN[u.r]}</small><h2 class="han">${u.n}</h2><p>${u.d}.</p><dl><div><dt>요금</dt><dd>${u.cost}원</dd></div>${u.spell ? '<div><dt>대상</dt><dd>적 전체</dd></div><div><dt>발동</dt><dd>즉시</dd></div>' : `<div><dt>체력</dt><dd>${u.hp}</dd></div><div><dt>힘</dt><dd>${Math.round(u.pow * 100)}</dd></div><div><dt>걸음</dt><dd>${spd}</dd></div>`}</dl>${COMBO.filter(c => c.a === k || c.b === k).map(c => `<p class="cb"><b>합승 ${c.n}</b> 짝은 ${K[c.a === k ? c.b : c.a].n}, ${c.d}</p>`).join('')}<nav></nav></div>`);
+    box.insertAdjacentHTML('beforeend', `<div><small>${u.spell ? '전체공격 마법' : RN[u.r]}</small><h2 class="han">${u.n}</h2><p>${u.d}.</p>${TYPE[k] == null ? '' : `<p><s class="ty y${TYPE[k]}">${TY[TYPE[k]]}</s> ${TY[(TYPE[k] + 1) % 3]}에 강하고 ${TY[(TYPE[k] + 2) % 3]}에 약하다</p>`}<dl><div><dt>요금</dt><dd>${u.cost}원</dd></div>${u.spell ? '<div><dt>대상</dt><dd>적 전체</dd></div><div><dt>발동</dt><dd>즉시</dd></div>' : `<div><dt>체력</dt><dd>${u.hp}</dd></div><div><dt>공격</dt><dd>${Math.round(u.pow * 100)}</dd></div><div><dt>걸음</dt><dd>${spd}</dd></div>`}</dl>${COMBO.filter(c => c.a === k || c.b === k).map(c => `<p class="cb"><b>합승 ${c.n}</b> 짝은 ${K[c.a === k ? c.b : c.a].n}, ${c.d}</p>`).join('')}<nav></nav></div>`);
     const nav = box.querySelector('nav'), B = (t, f, m) => { const b = document.createElement('button'); b.textContent = t; b.className = m ? 'm' : ''; b.onclick = f; nav.append(b); return b; }, close = () => { S.hidden = true; AU.hush(); };
     if (n < DMAX) B(n ? '한 장 더 넣기' : '덱에 넣기', () => { if (full) { pick = k; $('p-cards').scrollTop = 0; } else { deck().push(k); save(); } close(); draw(); }, 1); if (n) B(n > 1 ? '한 장 빼기' : '덱에서 빼기', () => { const d = deck(); d.splice(slot ?? d.lastIndexOf(k), 1); save(); close(); draw(); }, n >= DMAX); B('목소리 듣기', () => AU.unit(k)); B('닫기', close); nav.firstChild.focus();
   }
@@ -77,5 +77,5 @@ const Menu = (() => {
     $('rand').onclick = () => { const l = [...UNITS, ...UNITS].sort(() => Math.random() - .5), d = [SPELLS[Math.floor(Math.random() * 3)], ...UNITS.filter(k => K[k].cost <= 10)]; for (const k of l) if (d.length < DSIZE && d.filter(x => x === k).length < DMAX) d.push(k); st.decks[st.cur] = d; pick = null; save(); draw(); }; $('reco').onclick = () => { st.decks[st.cur] = [...BASE[st.cur]]; pick = null; save(); draw(); }; $('clear').onclick = () => { st.decks[st.cur] = []; pick = null; save(); draw(); };
     addEventListener('keydown', e => { if ($('menu').hidden || e.key !== 'Escape') return; if (!$('sheet').hidden) { $('sheet').hidden = true; e.preventDefault(); } else if (pick) { pick = null; draw(); e.preventDefault(); } });
   }
-  return { init, show, hide, result, load, again: vs, get state() { return st; }, get tab() { return tab; }, get foe() { return foe; }, set foe(f) { foe = f; }, get open() { return !$('menu').hidden; } };
+  return { init, show, hide, result, load, again: vs, get state() { return st; }, get fresh() { return st.win + st.lose === 0; }, get tab() { return tab; }, get foe() { return foe; }, set foe(f) { foe = f; }, get open() { return !$('menu').hidden; } };
 })();

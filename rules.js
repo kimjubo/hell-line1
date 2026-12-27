@@ -2,33 +2,38 @@
 // 전투는 잡권(雜拳) 방식: 강체 몸통 + 스프링으로 따라오는 손발 + 손발 궤적으로 맞히는 판정 + 넘어져 구르기
 // 단위: 사람 키 2, 한 칸 길이 9. x 는 열차 방향, y 는 위, z 는 화면 앞쪽(+)
 const CW = 9, CARS = 5, END = CW * CARS, SEATX = i => 4.5 + (i - 2) * .64, SEATZ = -1.5, DOORX = [1.5, 7.5], ZB = -1.75, ZF = 1.6;
-const RUN = 6.5, OPEN = 2.5, RATE = 3.3, FMAX = 100, LOCK = 4, RUSH = 12, G = 14, DMG = 1.75;
+const RUN = 6.5, OPEN = 2.5, RATE = 3.3, FMAX = 100, LOCK = 4, RUSH = 9, CATCH = .15, JAM = 20, G = 14, DMG = 1.75;
 const ST = '청량리 제기동 신설동 동묘앞 동대문 종로5가 종로3가 종각 시청 서울역 남영 용산 노량진 대방 신길 영등포 신도림 구로 구일 개봉 오류동 온수 역곡 소사 부천 중동 송내 부개 부평 백운 동암 간석 주안 도화 제물포 도원 동인천 인천'.split(' ');
 const K = {
-  citizen: { n: '시민', cost: 5, r: 0, hp: 42, pow: .62, cd: .8, spd: 1.9, w: 65, wl: .25, d: '가장 싸다. 머릿수로 칸을 채운다', s: [['jab', 'cross'], ['jab', 'front'], ['swing']] },
+  citizen: { n: '시민', cost: 5, r: 0, hp: 37, pow: .62, cd: .8, spd: 1.9, w: 65, wl: .25, d: '가장 싸다. 머릿수로 칸을 채운다', s: [['jab', 'cross'], ['jab', 'front'], ['swing']] },
   drunk: { n: '취객', cost: 10, r: 0, hp: 92, pow: .92, cd: .75, spd: 1.6, w: 75, wl: .3, d: '소주병과 박치기. 소매치기도 붙잡는다', s: [['swing'], ['hook', 'swing'], ['head'], ['jab', 'hook', 'round']] },
   rheum: { n: '류마티즘 환자', cost: 15, r: 0, hp: 115, pow: 1, cd: 1.7, spd: 1.35, w: 62, wl: .7, d: '일단 앉는다. 지나가는 적의 다리를 건다', s: [['swing']] },
   thief: { n: '소매치기', cost: 15, r: 1, hp: 1, pow: 0, cd: 1, spd: 2.8, w: 60, wl: 0, d: '맞지 않고 지나가며 적 몸값의 10%를 턴다', s: [] },
-  hw: { n: '잡상인 하드웨어', cost: 25, r: 1, hp: 100, pow: .8, cd: 1.15, spd: 1.45, w: 78, wl: 0, range: 4.3, d: '멀리서 팔던 물건을 집어 던진다', s: [['front'], ['jab', 'cross']] },
-  sw: { n: '잡상인 소프트웨어', cost: 25, r: 1, hp: 150, pow: .6, cd: 1, spd: 1.45, w: 78, wl: 0, d: '음악을 틀어 주변 아군을 빠르고 세게 한다', s: [['jab'], ['cross', 'front']] },
+  hw: { n: '잡상인 하드웨어', cost: 25, r: 1, hp: 118, pow: .8, cd: 1.15, spd: 1.45, w: 78, wl: 0, range: 4.3, d: '멀리서 팔던 물건을 집어 던진다', s: [['front'], ['jab', 'cross']] },
+  sw: { n: '잡상인 소프트웨어', cost: 25, r: 1, hp: 198, pow: .6, cd: 1, spd: 1.45, w: 78, wl: 0, d: '음악을 틀어 주변 아군을 빠르고 세게 한다', s: [['jab'], ['cross', 'front']] },
   cop: { n: '지하철 경찰', cost: 30, r: 2, hp: 274, pow: 1.27, cd: .7, spd: 1.8, w: 92, wl: .5, d: '삼단봉 연타. 소매치기는 보는 즉시 검거한다', s: [['swing', 'side'], ['jab', 'cross', 'round'], ['swing', 'swing', 'smash'], ['front', 'tackle']] },
-  musical: { n: '뮤지컬 배우', cost: 30, r: 2, hp: 275, pow: .9, cd: .9, spd: 1.6, w: 68, wl: 0, d: '춤추며 걷어차고, 주변 적을 절반으로 느리게 한다', s: [['round'], ['front', 'spin'], ['lift']] },
-  gongik: { n: '공익근무요원', cost: 45, r: 3, hp: 360, pow: 1.42, cd: .6, spd: 1.7, w: 105, wl: .5, d: '경찰보다 세다. 귀찮은 얼굴로 콤보를 끝까지 넣는다', s: [['jab', 'cross', 'hook', 'upper'], ['front', 'side', 'spin'], ['swing', 'swing', 'hammer'], ['front', 'front', 'rise'], ['jab', 'front', 'tackle'], ['jab', 'front', 'sweep']] },
-  preacher: { n: '교회 광인', cost: 55, r: 3, hp: 230, pow: .5, cd: 1.6, spd: 1.35, w: 80, wl: 0, d: '1~3명을 설교로 마비시키고 10% 확률로 전도한다', s: [['front']] },
-  bike: { n: '자전거 빌런', cost: 25, r: 1, hp: 155, pow: 1, cd: 1, spd: 4.3, w: 95, wl: 0, d: '맞아도 멈추지 않고 돌진해 전부 치고 다닌다', s: [] },
-  hiker: { n: '등산객', cost: 20, r: 0, hp: 165, pow: .95, cd: .9, spd: 1.7, w: 80, wl: .75, d: '긴 스틱으로 때린다. 안 맞고 쉬면 체력이 찬다', s: [['swing'], ['swing', 'front'], ['jab', 'smash']] },
-  spread: { n: '쩍벌남', cost: 25, r: 1, hp: 380, pow: .7, cd: 1.2, spd: 1.35, w: 125, wl: 0, d: '아주 튼튼하고, 점령할 때 두 명 몫을 한다', s: [['hook'], ['front'], ['tackle']] },
-  streamer: { n: '막장 유튜버', cost: 15, r: 1, hp: 105, pow: .7, cd: .9, spd: 1.8, w: 62, wl: .5, d: '곁에서 적이 쓰러질 때마다 후원금 2원을 번다', s: [['swing'], ['jab', 'front']] },
-  zombie: { n: '야근 좀비', cost: 15, r: 1, hp: 88, pow: .9, cd: .8, spd: 1.3, w: 70, wl: .2, d: '쓰러져도 한 번은 다시 일어나 출근한다', s: [['hook', 'hook'], ['head'], ['swing']] },
-  gym: { n: '헬창', cost: 30, r: 2, hp: 300, pow: 1.15, cd: .75, spd: 1.7, w: 100, wl: 0, d: '때릴수록 점점 세진다. 적을 위로 던져 올린다', s: [['hook', 'upper'], ['lift'], ['jab', 'cross', 'hammer'], ['tackle']] },
+  musical: { n: '뮤지컬 배우', cost: 25, r: 2, hp: 300, pow: .9, cd: .9, spd: 1.6, w: 68, wl: 0, d: '춤추며 걷어차고, 주변 적을 절반으로 느리게 한다', s: [['round'], ['front', 'spin'], ['lift']] },
+  gongik: { n: '공익근무요원', cost: 40, r: 3, hp: 440, pow: 1.42, cd: .6, spd: 1.7, w: 105, wl: .5, d: '경찰보다 세다. 귀찮은 얼굴로 콤보를 끝까지 넣는다', s: [['jab', 'cross', 'hook', 'upper'], ['front', 'side', 'spin'], ['swing', 'swing', 'hammer'], ['front', 'front', 'rise'], ['jab', 'front', 'tackle'], ['jab', 'front', 'sweep']] },
+  preacher: { n: '교회 광인', cost: 40, r: 3, hp: 270, pow: .5, cd: 1.6, spd: 1.35, w: 80, wl: 0, d: '1~3명을 설교로 마비시키고 10% 확률로 전도한다', s: [['front']] },
+  bike: { n: '자전거 빌런', cost: 25, r: 1, hp: 118, pow: 1, cd: 1, spd: 4.3, w: 95, wl: 0, d: '맞아도 멈추지 않고 돌진해 전부 치고 다닌다', s: [] },
+  hiker: { n: '등산객', cost: 20, r: 0, hp: 195, pow: .95, cd: .9, spd: 1.7, w: 80, wl: .75, d: '긴 스틱으로 때린다. 안 맞고 쉬면 체력이 찬다', s: [['swing'], ['swing', 'front'], ['jab', 'smash']] },
+  spread: { n: '쩍벌남', cost: 25, r: 1, hp: 490, pow: .7, cd: 1.2, spd: 1.35, w: 125, wl: 0, d: '아주 튼튼하고, 점령할 때 두 명 몫을 한다', s: [['hook'], ['front'], ['tackle']] },
+  streamer: { n: '막장 유튜버', cost: 15, r: 1, hp: 98, pow: .7, cd: .9, spd: 1.8, w: 62, wl: .5, d: '곁에서 적이 쓰러질 때마다 후원금 2원을 번다', s: [['swing'], ['jab', 'front']] },
+  zombie: { n: '야근 좀비', cost: 15, r: 1, hp: 96, pow: .9, cd: .8, spd: 1.3, w: 70, wl: .2, d: '쓰러져도 한 번은 다시 일어나 출근한다', s: [['hook', 'hook'], ['head'], ['swing']] },
+  gym: { n: '헬창', cost: 30, r: 2, hp: 380, pow: 1.15, cd: .75, spd: 1.7, w: 100, wl: 0, d: '때릴수록 점점 세진다. 적을 위로 던져 올린다', s: [['hook', 'upper'], ['lift'], ['jab', 'cross', 'hammer'], ['tackle']] },
   yogurt: { n: '요구르트 아주머니', cost: 30, r: 2, hp: 135, pow: .5, cd: 1.3, spd: 1.55, w: 70, wl: 0, range: 3.6, g: 4, d: '주변 아군의 체력을 계속 채워 준다', s: [['jab'], ['front']] },
   pigeon: { n: '비둘기 아저씨', cost: 20, r: 1, hp: 80, pow: .5, cd: .62, spd: 1.45, w: 66, wl: 0, range: 5.4, g: 5, d: '아주 멀리서 비둘기를 쉴 새 없이 날린다', s: [['front']] },
-  bboy: { n: '비보이', cost: 20, r: 1, hp: 135, pow: .82, cd: .7, spd: 2.2, w: 64, wl: 0, d: '빙글빙글 돌며 한 번에 여럿을 걷어찬다', s: [['spin', 'sweep'], ['sweep', 'round'], ['spin'], ['round', 'spin']] },
+  bboy: { n: '비보이', cost: 20, r: 1, hp: 198, pow: .82, cd: .7, spd: 2.2, w: 64, wl: 0, d: '빙글빙글 돌며 한 번에 여럿을 걷어찬다', s: [['spin', 'sweep'], ['sweep', 'round'], ['spin'], ['round', 'spin']] },
   dodo: { n: '도를 아십니까', cost: 20, r: 2, hp: 135, pow: .55, cd: 1.2, spd: 1.8, w: 66, wl: 0, d: '적 한 명의 손목을 잡고 뒤로 끌고 간다', s: [['jab', 'cross']] },
   shock: { n: '고압선 누전', cost: 45, r: 3, spell: 1, d: '번개가 열차 안 모든 적을 내리친다. 피해가 가장 크다' },
   gas: { n: '소독차', cost: 35, r: 2, spell: 1, d: '하얀 연기가 6초 동안 모든 적의 체력을 깎는다' },
-  alert: { n: '긴급 재난문자', cost: 30, r: 2, spell: 1, d: '모든 적이 휴대폰을 보느라 4초간 얼어붙는다' },
+  alert: { n: '긴급 재난문자', cost: 25, r: 2, spell: 1, d: '모든 적이 휴대폰을 보느라 4초간 얼어붙는다' },
 };
+/* ---------- 상성: 떼 > 힘 > 재주 > 떼 ---------- */
+const TY = ['힘', '재주', '떼'], TYD = ['재주를 부순다', '떼를 농락한다', '힘을 에워싼다'], TYPE = { cop: 0, gongik: 0, gym: 0, spread: 0, hiker: 0, bike: 0, hw: 1, sw: 1, musical: 1, preacher: 1, yogurt: 1, pigeon: 1, bboy: 1, dodo: 1, citizen: 2, drunk: 2, rheum: 2, streamer: 2, zombie: 2 };
+const EDGE = 1.75, beats = (a, b) => TYPE[a] != null && TYPE[b] != null && (TYPE[a] + 1) % 3 === TYPE[b], edge = (a, b) => beats(a, b) ? EDGE : beats(b, a) ? 1 / EDGE : 1;
+// 지금 열차와 승강장에 있는 적에게 이 카드가 얼마나 유리한가: -1 ~ 1. 비싼 적일수록 무겁게 본다
+function favor(k, t) { let n = 0, m = 0; const see = (q, w) => { if (TYPE[q] == null) return; w *= 8 + K[q].cost; n += w; m += beats(k, q) ? w : beats(q, k) ? -w : 0; }; for (const u of S.units) if (u.team === 1 - t && u.st !== 'ko') see(u.k, .4 + .6 * clamp(u.hp / u.mh)); for (const q of S.q[1 - t]) see(q, 1.2); return n && TYPE[k] != null ? m / n : 0; }
 // a -> b 로 손발이 지나간다 (어깨/골반 기준, x 는 바깥쪽이 +). 잡권의 동작표를 사람 크기에 맞게 줄였다
 const MOVES = {
   jab: { t: [.06, .1, .13], dmg: 5, kb: 1.9, up: 0, stun: .3, ln: 2.6, w: [.1, .1, -.3], a: [0, .05, .7], b: [-.15, .1, 1], tw: -.4 },
@@ -115,7 +120,7 @@ function newGame(mult, bot, d0, d1) {
   const rd = () => BOTS[Math.floor(R() * BOTS.length)].d; d0 = d0 || rd(); d1 = d1 || rd();
   const sh = d => { const a = [...d]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; }
     const j = a.reduce((m, k, i) => !K[k].spell && (K[a[m]].spell || K[k].cost < K[a[m]].cost) ? i : m, 0); if (j > 3)[a[0], a[j]] = [a[j], a[0]]; return a; };
-  S = { t: 0, odd: 0, nid: 1, fare: [30, 30], mult: [1, mult], bot, own: [0, 0, -1, 1, 1], lock: [0, 0, 0, 0, 0], hold: [0, 0], units: [], props: [], fx: [], dead: [], seats: [], brk: null, gauge: [30, 30], sale: null, mvp: [null, null], q: [[], []], spawn: [], wit: [2.2, 2.2], ph: 'run', pt: 0, st: 0, deck: [sh(d0), sh(d1)], gas: [0, 0], frz: [0, 0], ai: [1, 1.5], want: [null, null], wt: [0, 0], over: null, ev: [], stat: { kill: [0, 0], steal: [0, 0], conv: [0, 0], cap: [0, 0], combo: [0, 0], brake: [0, 0] } };
+  S = { t: 0, swap: [1, 1], cap: 0, jam: 0, odd: 0, nid: 1, fare: [30, 30], mult: [1, mult], bot, own: [0, 0, -1, 1, 1], lock: [0, 0, 0, 0, 0], hold: [0, 0], units: [], props: [], fx: [], dead: [], seats: [], brk: null, gauge: [30, 30], sale: null, mvp: [null, null], q: [[], []], spawn: [], wit: [2.2, 2.2], ph: 'run', pt: 0, st: 0, deck: [sh(d0), sh(d1)], gas: [0, 0], frz: [0, 0], ai: [1, 1.5], want: [null, null], wt: [0, 0], over: null, ev: [], stat: { kill: [0, 0], steal: [0, 0], conv: [0, 0], cap: [0, 0], combo: [0, 0], brake: [0, 0], good: [0, 0], bad: [0, 0] } };
   for (let c = 0; c < CARS; c++) { const s = Array(5).fill(null); let n = 1 + Math.floor(R() * 3); while (n) { const i = Math.floor(R() * 5); if (!s[i]) { s[i] = neutral(c, i); n--; } } S.seats.push(s); }
   // 가운데 칸에서 곧바로 맞붙는다: 두 번째 칸까지는 이미 각자의 땅
   for (const t of [0, 1]) { const c = t ? 3 : 1; S.seats[c] = S.seats[c].map((s, i) => seatOf(sitDown(mk('citizen', t, c * CW + SEATX(i), SEATZ), c, i), t));['drunk', 'citizen', 'citizen'].forEach((k, i) => addUnit(k, t, t ? 28.5 + i : 16.5 - i, -.6 + i * .7)); }
@@ -123,20 +128,25 @@ function newGame(mult, bot, d0, d1) {
 const need = c => 5 - S.seats[c].filter(s => s && s.n).length;
 const targetCar = t => { if (!t) { for (let i = 0; i < CARS; i++) if (S.own[i] !== 0) return i; } else for (let i = CARS - 1; i >= 0; i--) if (S.own[i] !== 1) return i; return -1; };
 const homeCar = t => { let c = t ? CARS - 1 : 0; if (!t) while (c + 1 < CARS && S.own[c + 1] === 0) c++; else while (c > 0 && S.own[c - 1] === 1) c--; return c; };
-// 쩍벌남은 두 명, 지옥철 합승이면 세 명 몫
-const crowd = (c, t) => inCar(c, t).reduce((n, u) => n + (u.k === 'spread' ? u.big || 2 : 1), 0);
+// 점령할 때 몇 명 몫인가: 귀한 승객은 한 명 반, 전설은 두 명, 쩍벌남은 두 명(합승이면 세 명)
+const share = u => u.k === 'spread' ? u.big || 2 : [1, 1, 1.5, 2][K[u.k].r], crowd = (c, t) => inCar(c, t).reduce((n, u) => n + share(u), 0);
+// 버티는 힘: 다칠수록 약해진다. 그래서 싸움을 이겨야 칸이 넘어온다
+const grip = (c, t) => inCar(c, t).reduce((n, u) => n + share(u) * (.15 + .95 * clamp(u.hp / u.mh)), 0);
 const inCar = (c, t) => S.units.filter(u => u.team === t && u.k !== 'thief' && carOf(u.p.x) === c);
 const byId = id => S.units.find(u => u.id === id);
 const fx = (s, p, col, big, y = 0) => { if (S.fx.length < 50) S.fx.push({ s, x: p.x, y: p.y + y, z: p.z, col, t: 0, big: big || 0, r: R() < .5 ? -1 : 1 }); };
 function play(t, i) {
   const k = S.deck[t][i]; if (!k || S.over || S.fare[t] < costOf(k) || !K[k].spell && S.q[t].length >= 12) return false;
-  S.fare[t] -= costOf(k); if (K[k].spell) cast(t, k); else S.q[t].push(k); const d = S.deck[t]; d[i] = d[4]; d.splice(4, 1); d.push(k); return true;
+  S.fare[t] -= costOf(k); const fv = favor(k, t); if (fv > .25) S.stat.good[t]++; else if (fv < -.25) S.stat.bad[t]++; if (K[k].spell) cast(t, k); else S.q[t].push(k); const d = S.deck[t]; d[i] = d[4]; d.splice(4, 1); d.push(k); return true;
 }
+
+// 환승: 역마다 한 번, 손에 든 카드 한 장을 요금 없이 다음 카드와 바꾼다
+function swap(t, i) { const d = S.deck[t]; if (S.over || !S.swap[t] || !d[i] || i > 3) return false; S.swap[t] = 0; const k = d[i]; d[i] = d[4]; d.splice(4, 1); d.push(k); return true; }
 
 /* ---------- 마법: 승강장을 거치지 않고 열차 전체의 적에게 바로 듣는다 ---------- */
 function cast(t, k) {
   S.ev.push({ e: 'spell', k, t }); if (k === 'gas') { S.gas[1 - t] = 6; return; } if (k === 'alert') S.frz[1 - t] = 4;
-  for (const v of [...S.units]) if (v.team !== t && !v.board && v.st !== 'ko') { v.hp -= k === 'shock' ? 62 : 22; v.flash = .2; if (k === 'shock') { S.fx.push({ bolt: 1, x: v.p.x, y: v.p.y, z: v.p.z, t: 0, r: R() }); if (!rigid(v) && v.seat < 0 && v.k !== 'bike') { v.atk = null; v.str = []; v.st = 'hurt'; v.t = 0; v.stun = .9; } } if (v.hp <= 0) kill(v, V(rnd(-1, 1), 0, .3)); }
+  for (const v of [...S.units]) if (v.team !== t && !v.board && v.st !== 'ko') { v.hp -= k === 'shock' ? 61 : 22; v.flash = .2; if (k === 'shock') { S.fx.push({ bolt: 1, x: v.p.x, y: v.p.y, z: v.p.z, t: 0, r: R() }); if (!rigid(v) && v.seat < 0 && v.k !== 'bike') { v.atk = null; v.str = []; v.st = 'hurt'; v.t = 0; v.stun = .9; } } if (v.hp <= 0) kill(v, V(rnd(-1, 1), 0, .3)); }
 }
 /* ---------- 몸 ---------- */
 function mk(k, team, x, z) {
@@ -242,7 +252,7 @@ function stepAttack(u, dt) {
   if (over > r) { u.st = 'free'; u.atk = null; u.str = []; u.cd = (u.mir ? .5 : K[u.k].cd * u.cdm) * rnd(.7, 1.3); }
 }
 function takeHit(v, from, m, pt, dir, mul = 1, by = 0) {
-  if (!hittable(v)) return; v.lh = S.t; if (from && from.k === 'gym') from.pw = Math.min(2.2, from.pw + .035); const pow = (from ? K[from.k].pow * from.pw * (from.ace ? 1.2 : 1) * (from.boost ? 1.25 : 1) : 1) * mul, L = clamp(Math.sqrt(72 / K[v.k].w), .6, 1.2), air = v.st === 'tumble';
+  if (!hittable(v)) return; v.lh = S.t; if (from && from.k === 'gym') from.pw = Math.min(2.2, from.pw + .035); const src = from || byId(by), pow = (src ? edge(src.k, v.k) : 1) * (from ? K[from.k].pow * from.pw * (from.ace ? 1.2 : 1) * (from.boost ? 1.25 : 1) : 1) * mul, L = clamp(Math.sqrt(72 / K[v.k].w), .6, 1.2), air = v.st === 'tumble';
   if (air) { v.ah++; if (v.p.y < .8 && ++v.dh >= 2) v.inv = .5; }
   const st = m.big ? .09 : .045; v.stop = st; if (from) from.stop = st; v.flash = .12; const kb = m.kb * L * (.7 + .3 * pow);
   if (v.k === 'bike' && v.st === 'free') v.vel.x *= .72; // 맞아도 자전거는 멈추지 않는다
@@ -296,9 +306,9 @@ function think(u, dt) {
     if (slot >= 0) { let bi = slot, bd = 1e9; S.seats[work].forEach((s, i) => { const q = Math.abs(work * CW + SEATX(i) - u.p.x); if (!s && q < bd) { bd = q; bi = i; } }); const x = work * CW + SEATX(bi); if (Math.abs(u.p.x - x) < .15 && u.p.z < -.8) { u.seat = bi; u.sc = work; S.seats[work][bi] = { a: u.id }; return null; } return { x, z: -1.1 }; }
   } else if (u.k === 'dodo' && (u.tg.length || (u.cd <= 0 && foe && fd < 1.5 && !foe.par && foe.k !== 'bike' && foe.seat < 0 && !rigid(foe)))) {
     if (!u.tg.length) { u.tg = [foe.id]; u.tick = 0; fx('도를 아십니까?', u.p, '#fff', 1, 1.1); S.ev.push({ e: 'dodo', x: u.p.x }); }
-    const v = byId(u.tg[0]); u.tick += dt; if (!v || u.tick > 4.2) { u.tg = []; u.cd = 2.6; if (v) takeHit(v, u, MOVES.lift, { ...v.p }, V(-d, 0, 0)); return null; } face(v); v.hp -= 5 * dt; if (v.hp <= 0) { credit(u); kill(v, V(-d, 0, 0)); u.tg = []; } return { x: u.p.x - d * 2, z: u.p.z };
+    const v = byId(u.tg[0]); u.tick += dt; if (!v || u.tick > 4.2) { u.tg = []; u.cd = 2.6; if (v) takeHit(v, u, MOVES.lift, { ...v.p }, V(-d, 0, 0)); return null; } face(v); v.hp -= 7 * edge(u.k, v.k) * dt; if (v.hp <= 0) { credit(u); kill(v, V(-d, 0, 0)); u.tg = []; } return { x: u.p.x - d * 2, z: u.p.z };
   } else if (u.k === 'preacher') {
-    if (u.tg.length) { const v = byId(u.tg[0]); if (v) face(v); u.tick += dt; if (u.tick >= 2.4) { u.tick = 0; S.ev.push({ e: 'sermon', x: u.p.x }); for (const id of [...u.tg]) if (R() < (u.cv || .1)) { const v = byId(id); if (!v || v.st === 'ko') continue; unseat(v); v.team = u.team; v.par = 0; v.tg = []; v.rob = []; v.hp = Math.max(v.hp, v.mh * .6); u.tg = u.tg.filter(q => q !== id); u.cd = 4; S.stat.conv[u.team]++; fx('할렐루야!', v.p, '#ffe45c', 1, 1); S.ev.push({ e: 'conv', t: u.team }); } } return { x: u.p.x, z: u.p.z }; }
+    if (u.tg.length) { const v = byId(u.tg[0]); if (v) face(v); u.tick += dt; if (u.tick >= 2.4) { u.tick = 0; S.ev.push({ e: 'sermon', x: u.p.x }); for (const id of [...u.tg]) if (R() < (u.cv || .1) * edge(u.k, (byId(id) || u).k)) { const v = byId(id); if (!v || v.st === 'ko') continue; unseat(v); v.team = u.team; v.par = 0; v.tg = []; v.rob = []; v.hp = Math.max(v.hp, v.mh * .6); u.tg = u.tg.filter(q => q !== id); u.cd = 4; S.stat.conv[u.team]++; fx('할렐루야!', v.p, '#ffe45c', 1, 1); S.ev.push({ e: 'conv', t: u.team }); } } return { x: u.p.x, z: u.p.z }; }
     if (u.cd <= 0) { const a = U.filter(v => v.team !== u.team && v.st !== 'ko' && !v.par && !v.board && v.k !== 'thief' && Math.abs(v.p.x - u.p.x) < 3.4).sort((a, b) => Math.abs(a.p.x - u.p.x) - Math.abs(b.p.x - u.p.x)).slice(0, 1 + Math.floor(R() * 3)); if (a.length) { u.tg = a.map(v => v.id); u.tick = 0; u.cd = 2; fx('회개하라!', u.p, '#fff', 1, 1.1); S.ev.push({ e: 'preach', x: u.p.x }); return null; } }
     if (foe && fd < 2) { face(foe); return { x: u.p.x, z: u.p.z }; }
   } else if (foe) {
@@ -353,7 +363,8 @@ function stepUnit(u, dt) {
 }
 
 /* ---------- 점령과 승패 ---------- */
-const HOLD = 2.2, PUSH = () => S.st < 9 ? 2 : S.st < 16 ? 1.4 : .8; // 종점이 가까울수록 적은 수적 우위로도 넘어온다
+const HOLD = 1.8, PUSH = () => Math.max(.4, (S.st < 7 ? 1.8 : S.st < 13 ? 1.3 : .8) - Math.max(0, S.t - S.cap - JAM) * .09); // 20초 동안 점령이 없으면 만원 열차가 되어 점점 쉽게 밀린다
+// // 종점이 가까울수록 적은 수적 우위로도 넘어온다
 function capture(t, c) {
   const mine = inCar(c, t).sort((a, b) => (b.seat >= 0) - (a.seat >= 0) || K[a.k].cost - K[b.k].cost);
   S.seats[c].forEach((s, i) => { if (s && s.team != null) { const u = s.u, d = t ? -1 : 1; u.st = 'tumble'; u.vel = V(d * rnd(2, 4), 0, 2); u.p.z = -.9; u.team = s.team; S.seats[c][i] = null; kill(u, V(d, 0, .3)); u.vel.y = 5.5; } });
@@ -363,7 +374,7 @@ function capture(t, c) {
     u.seat = u.sc = -1; u.gone = 1; S.seats[c][i] = { k: u.k, team: t, id: u.id, u: sitBody(u, c, i) };
   }
   S.units = S.units.filter(u => !u.gone && u.st !== 'ko'); S.own[c] = t; S.lock[c] = LOCK; const nx = c + (t ? -1 : 1); if (S.own[nx] === 1 - t) S.lock[nx] = LOCK; // 밀린 쪽도 다음 연결문을 잠그고 재정비
-  S.hold = [0, 0]; S.stat.cap[t]++; S.ev.push({ e: 'cap', t, c }); if (S.own.every(o => o === t)) finish(t, '끝 칸까지 전부 밀어냈다');
+  S.hold = [0, 0]; S.cap = S.t; S.jam = 0; S.stat.cap[t]++; S.ev.push({ e: 'cap', t, c }); if (S.own.every(o => o === t)) finish(t, '끝 칸까지 전부 밀어냈다');
 }
 function finish(t, why) { if (!S.over) { S.over = { t, why }; S.ev.push({ e: 'over', t }); } }
 function terminal() {
@@ -376,8 +387,9 @@ function bot(t, dt) {
   if (!S.want[t] || !h.includes(S.want[t]) || S.wt[t] > 9) {
     const foe = S.units.filter(u => u.team !== t && u.k !== 'thief').length, me = S.units.filter(u => u.team === t).length + S.q[t].length, seated = S.seats.flat().filter(s => s && s.team === 1 - t).length;
     const w = { citizen: foe < 2 ? 4 : 1.6, drunk: 2.6, rheum: foe ? 1.8 : 1, thief: .3 + (foe + seated) * .22, hw: foe ? 2.4 : 1, sw: me >= 3 ? 2.2 : .3, cop: foe ? 2.6 : 1.2, musical: foe >= 3 ? 2.4 : .4, gongik: foe >= 2 ? 2.8 : .9, preacher: foe >= 2 ? 2.4 : .4, bike: foe ? 2.6 : 1, hiker: 2.3, spread: 2.3, streamer: foe >= 2 ? 2.3 : 1, zombie: 2.3, gym: foe ? 2.6 : 1, yogurt: me >= 3 ? 2.4 : .3, pigeon: foe ? 2.4 : .8, bboy: foe ? 2.4 : 1, dodo: foe ? 2.2 : .6, shock: foe >= 4 ? 4 : .02, gas: foe >= 4 ? 3.4 : .02, alert: foe >= 3 && me >= 3 ? 3.4 : .02 };
-    let b = -1; const cur = combosIn(S.q[t]).length; for (const k of h) { const s = w[k] * (.4 + R()) * (combosIn([...S.q[t], k]).length > cur ? S.wit[t] : 1) * (S.sale === k ? 1.7 : 1); if (s > b) { b = s; S.want[t] = k; } } S.wt[t] = 0;
+    let b = -1; const cur = combosIn(S.q[t]).length; for (const k of h) { const s = w[k] * (.4 + R()) * (combosIn([...S.q[t], k]).length > cur ? S.wit[t] : 1) * (S.sale === k ? 1.7 : 1) * Math.pow(S.wit[t], favor(k, t) * 1.3); if (s > b) { b = s; S.want[t] = k; } } S.wt[t] = 0;
   }
+  if (S.swap[t] && S.units.length > 3 && R() < (S.wit[t] - 1) * .25) { let b = -1, bs = -.3; h.forEach((k, i) => { const f = favor(k, t); if (k !== S.want[t] && f < bs) { bs = f; b = i; } }); if (b >= 0) swap(t, b); }
   if (K[S.want[t]].spell && S.units.filter(u => u.team !== t && !u.board).length < 3 && S.wt[t] < 9) return;
   if (play(t, h.indexOf(S.want[t]))) S.want[t] = null;
 }
@@ -390,16 +402,17 @@ function bodies(dt) {
 function tidy(dt) { for (const s of S.seats.flat()) if (s && s.u) stepSit(s.u, dt); for (const u of S.dead) { u.dt += dt; if (u.dt < 1.5) stepUnit(u, dt); } S.dead = S.dead.filter(u => u.dt < 3); S.fx = S.fx.filter(f => (f.t += dt) < (f.star ? .17 : 1.1)); }
 function step(dt) {
   if (S.over) { bodies(dt); tidy(dt); return; } S.t += dt; const was = S.pt; S.pt += dt; for (const t of [0, 1]) S.gauge[t] = Math.min(100, S.gauge[t] + .9 * dt); if (S.brk && (S.brk.d -= dt) <= 0) { const t = S.brk.t; S.brk = null; lurch(t); } const rush = S.st >= RUSH ? 1.6 : 1;
-  const lead = S.own.filter(o => o === 0).length - S.own.filter(o => o === 1).length; // 밀리는 쪽은 뒤진 칸마다 요금이 30% 더 찬다
-  for (const t of [0, 1]) { S.fare[t] = Math.min(FMAX, S.fare[t] + RATE * rush * S.mult[t] * (1 + .3 * Math.max(0, t ? lead : -lead)) * dt); if (t || S.bot) bot(t, dt); }
+  const lead = S.own.filter(o => o === 0).length - S.own.filter(o => o === 1).length; // 밀리는 쪽은 뒤진 칸마다 요금이 15% 더 찬다
+  for (const t of [0, 1]) { S.fare[t] = Math.min(FMAX, S.fare[t] + RATE * rush * S.mult[t] * (1 + CATCH * Math.max(0, t ? lead : -lead)) * dt); if (t || S.bot) bot(t, dt); }
   if (S.ph === 'run' && was < RUN - 2.4 && S.pt >= RUN - 2.4) S.ev.push({ e: 'near', st: S.st + 1 });
   if (S.ph === 'run' && S.pt >= RUN) {
-    S.ph = 'open'; S.pt = 0; S.st++; S.ev.push({ e: 'open' }); if (S.st === RUSH) S.ev.push({ e: 'rush' });
+    S.ph = 'open'; S.pt = 0; S.st++; S.swap = [1, 1]; S.ev.push({ e: 'open' }); if (S.st === RUSH) S.ev.push({ e: 'rush' });
     if (S.st % 3 === 2) { const l = Object.keys(SALE).filter(k => k !== S.sale && (S.deck[0].includes(k) || S.deck[1].includes(k))); S.sale = l[Math.floor(R() * l.length)]; S.ev.push({ e: 'sale', k: S.sale }); } else if (S.st % 3 === 1) S.sale = null; // 두 구간 동안 반값
     for (const t of [0, 1]) { const cs = combosIn(S.q[t]), ids = cs.map(c => c.id); S.q[t].forEach((k, i) => S.spawn.push({ k, t, d: .4 + i * .22, cb: ids })); if (TRANSFER.includes(S.st)) for (let i = 0; i < 2; i++) S.spawn.push({ k: 'citizen', t, d: .5 + (S.q[t].length + i) * .22 }); S.q[t] = []; for (const c of cs) { S.stat.combo[t]++; S.ev.push({ e: 'combo', t, n: c.n }); } } if (TRANSFER.includes(S.st)) S.ev.push({ e: 'transfer' }); if (S.st >= ST.length - 1) return terminal();
     for (let c = 0; c < CARS; c++) if (S.own[c] < 0 && R() < .3) { const n = 5 - need(c), i = Math.floor(R() * 5), s = S.seats[c][i]; if (s && s.n && n > 1) S.seats[c][i] = null; else if (!s && n < 3) S.seats[c][i] = neutral(c, i); } // 일반 승객이 가끔 타고 내린다
   } else if (S.ph === 'open' && S.pt >= OPEN && !S.spawn.length && !S.units.some(u => u.board)) { S.ph = 'run'; S.pt = 0; S.ev.push({ e: 'close' }); }
   S.spawn = S.spawn.filter(s => { if ((s.d -= dt) > 0) return true; const x = homeCar(s.t) * CW + DOORX[s.t] + rnd(-.3, .3), u = addUnit(s.k, s.t, x, -2.9); if (s.cb) boost(u, s.cb); u.board = 1; u.bx = x; u.yaw = 0; u.q = qy(0); return false; });
+  if (!S.jam && S.t - S.cap > JAM) { S.jam = 1; S.ev.push({ e: 'jam' }); }
   for (let c = 0; c < CARS; c++) S.lock[c] = Math.max(0, S.lock[c] - dt);
   // 광인의 마비, 배우의 감속, 상인의 응원은 매 틱 다시 계산
   for (const t of [0, 1]) { S.gas[t] = Math.max(0, S.gas[t] - dt); S.frz[t] = Math.max(0, S.frz[t] - dt); }
@@ -410,5 +423,5 @@ function step(dt) {
   for (const p of U) if ((p.k === 'preacher' || p.k === 'dodo') && !p.par) for (const id of p.tg) { const v = byId(id); v.par = p.id; if (v.k === 'preacher' || v.k === 'dodo') v.tg = []; }
   for (const u of U) { let s = 1, b = 1; for (const v of U) if (!v.par && !rigid(v)) { const d = Math.abs(v.p.x - u.p.x); if (v.k === 'musical' && v.team !== u.team && d < 3.1 * (v.wide || 1)) s = .5; if (v.k === 'sw' && v.team === u.team && v !== u && d < 3.3 * (v.wide || 1)) b = 1.35; } u.slow = s < 1; u.boost = b > 1; u.f = s * b; }
   bodies(dt); tidy(dt);
-  for (const t of [0, 1]) { const c = targetCar(t); if (c < 0 || S.over) continue; if (crowd(c, t) >= need(c) + PUSH() * inCar(c, 1 - t).length && !(S.own[c] === 1 - t && S.lock[c] > 0)) { if ((S.hold[t] += dt) > (S.own[c] < 0 ? .7 : HOLD)) capture(t, c); } else S.hold[t] = 0; } // 적 칸은 4초를 버텨야 넘어온다
+  for (const t of [0, 1]) { const c = targetCar(t); if (c < 0 || S.over) continue; if (crowd(c, t) >= need(c) + PUSH() * grip(c, 1 - t) && !(S.own[c] === 1 - t && S.lock[c] > 0)) { if ((S.hold[t] += dt) > (S.own[c] < 0 ? .7 : HOLD)) capture(t, c); } else S.hold[t] = 0; } // 적 칸은 4초를 버텨야 넘어온다
 }
