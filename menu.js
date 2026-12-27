@@ -62,14 +62,14 @@ const Menu = (() => {
   addEventListener('pointermove', e => { const g = dg; if (!g || e.pointerId !== g.id) return; const dx = Math.abs(e.clientX - g.x), dy = Math.abs(e.clientY - g.y); if (!g.on) { if (g.touch ? dx > 10 && dx > dy : dx + dy > 6) { clearTimeout(g.t); lift(g); } else if (g.touch && dy > 10) { clearTimeout(g.t); dg = null; return; } else return; } moveTo(g, e.clientX, e.clientY); });
   addEventListener('pointerup', e => dg && e.pointerId === dg.id && end(1)); addEventListener('pointercancel', e => dg && e.pointerId === dg.id && end(0)); document.addEventListener('touchmove', e => { if (dg && dg.on) e.preventDefault(); }, { passive: false });
   let nt; function note(s) { $('note').textContent = s; $('note').hidden = false; clearTimeout(nt); nt = setTimeout(() => $('note').hidden = true, 1900); }
-  // 마우스를 올리면 카드 설명이 옆에 뜬다. 손가락에는 뜨지 않는다(길게 누르면 카드 정보)
+  // 로비에서 마우스를 올리면 카드 설명이 옆에 뜬다. 전투 손패에는 뜨지 않는다. 손가락에는 뜨지 않는다(길게 누르면 카드 정보)
   let hv = null, ht, hw;
   function unhover() { clearTimeout(ht); clearInterval(hw); hv = null; $('hov').hidden = true; }
   function hover(c) {
     const k = c.dataset.k, u = K[k], h = $('hov'), t = TYPE[k]; h.className = 'r' + u.r;
     h.innerHTML = `<small>${u.spell ? '전체공격 마법' : RN[u.r]}, ${u.cost}원</small><b>${u.n}</b>${own(k) ? '' : `<p class="lk">최고 점수 ${AT[k]}점에 열립니다</p>`}<p>${u.d}.</p>${t == null ? '' : `<p><s class="ty y${t}">${TY[t]}</s> ${TY[(t + 1) % 3]}에 강하고 ${TY[(t + 2) % 3]}에 약하다</p>`}${u.spell ? '' : `<p class="st">체력 <b>${u.hp}</b> 공격 <b>${Math.round(u.pow * 100)}</b> 걸음 <b>${word(u.spd, [1.5, '느림', 2, '보통', '빠름'])}</b></p>`}${COMBO.filter(c => c.a === k || c.b === k).map(c => `<p class="cb"><b>${c.n}</b> ${K[c.a === k ? c.b : c.a].n}와 함께: ${c.d}</p>`).join('')}`.replace(/([가-힣])와 함께/g, (_, x) => x + ((x.charCodeAt(0) - 44032) % 28 ? '과' : '와') + ' 함께');
     h.hidden = false; const r = c.getBoundingClientRect(), w = h.offsetWidth, H = h.offsetHeight, W = innerWidth, V = innerHeight; let x, y;
-    if (c.classList.contains('card')) { x = r.left + r.width / 2 - w / 2; y = $('fr').getBoundingClientRect().top - H - 8; } else { x = r.right + 10 + w < W ? r.right + 10 : r.left - w - 10; y = r.top; }
+    x = r.right + 10 + w < W ? r.right + 10 : r.left - w - 10; y = r.top;
     h.style.left = clamp(x, 8, Math.max(8, W - w - 8)) + 'px'; h.style.top = clamp(y, 8, Math.max(8, V - H - 8)) + 'px';
     clearInterval(hw); hw = setInterval(() => { if (!c.isConnected || !c.matches(':hover')) unhover(); }, 150);
   }
