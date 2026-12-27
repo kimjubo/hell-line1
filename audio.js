@@ -1,6 +1,6 @@
-// 소리: 전부 합성음. 가야금은 뜯는 줄을 흉내 내는 카플러스-스트롱 방식, 안내방송과 대사는 Claude 음성(tts)이고, 못 쓰는 곳에서는 기기의 한국어 음성
+// 소리: 전부 합성음. 가야금은 뜯는 줄을 흉내 내는 카플러스-스트롱 방식, 안내방송과 대사는 voices.js의 녹음
 const AU = (() => {
-  let lpf, dark = 0, ac, out, bgm, fxg, hits, nb, on = true, timer, next = 0, step = 0, playing = false, strings = {}, last = {}, voice = null, busy = 0;
+  let lpf, dark = 0, ac, out, bgm, fxg, hits, nb, on = true, timer, next = 0, step = 0, playing = false, strings = {}, last = {}, busy = 0;
   const hz = n => 440 * Math.pow(2, (n - 69) / 12), now = () => ac.currentTime;
   function init(ctx) {
     if (ac) { ac.resume && ac.resume().catch(() => { }); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A && !ctx) return; ac = ctx || new A(); out = ac.createGain(); out.gain.value = on ? .8 : 0; const c = ac.createDynamicsCompressor(); out.connect(c); c.connect(ac.destination);
@@ -45,21 +45,23 @@ const AU = (() => {
     if (k === SLEN * 2 - 1) { song = (song + 1) % SONGS.length; return st + (pos = 0); } return st;
   }
   function music(go) { playing = go; clearInterval(timer); if (!go || !ac) return; next = now() + .1; const run = () => { if (document.hidden) { next = now() + .2; return; } if (next < now() - .3) next = now() + .05; while (next < now() + .7) { next += sched(pos++, next); } }; run(); timer = setInterval(run, 160); }
-  function duck(sec) { if (!ac) return; const g = bgm.gain, t = now(); g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.09, t + .15); g.setValueAtTime(.09, t + sec); g.linearRampToValueAtTime(.36, t + sec + .8); }
+  function duck(sec, to = .09) { if (!ac) return; const g = bgm.gain, t = now(); g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + .15); g.setValueAtTime(to, t + sec); g.linearRampToValueAtTime(.36, t + sec + .8); }
 
-  /* 사람 목소리: Claude 음성 → 기기의 자연스러운 한국어 음성 → 웅얼거림 순서로 쓴다 */
-  const TTS = window.speechSynthesis; let T = null, cool = 0, mute = false, onsay = null;
-  try { Promise.resolve(window.claude?.use?.('tts')).then(t => { T = t || null; }).catch(() => { }); } catch (e) { }
-  const BEST = [/natural|online|premium|enhanced/i, /google/i, /yuna|sora|jian|suhyun|minsu/i, /./];
-  const findVoice = () => { try { const v = TTS.getVoices().filter(v => /^ko/i.test(v.lang)); voice = null; for (const r of BEST) if (voice = v.find(x => r.test(x.name))) break; } catch (e) { } }; if (TTS) { findVoice(); try { TTS.addEventListener('voiceschanged', findVoice); } catch (e) { TTS.onvoiceschanged = findVoice; } }
-  function device(text, o) { if (!TTS || mute) return false; if (!voice) findVoice(); if (!voice) return false; try { if (o.first) TTS.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.voice = voice; u.rate = o.rate || 1; u.pitch = o.pitch == null ? 1 : o.pitch; TTS.speak(u); return true; } catch (e) { return false; } }
+  /* 사람 목소리: voices.js에 배역마다 다른 화자로 녹음해 둔 대사를 튼다 */
+  let onsay = null, vox, cur = null, turn = 0; const clips = new Map(), lastLine = {}, V = () => typeof VOX === 'undefined' ? null : VOX;
+  function clip(c) { let p = clips.get(c); if (!p) { const b = atob(c[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); p = new Promise((ok, no) => { const r = ac.decodeAudioData(u.buffer, ok, no); r && r.catch && r.catch(no); }); clips.set(c, p); if (clips.size > 60) clips.delete(clips.keys().next().value); } return p; }
+  function stop() { turn++; if (!cur) return; const c = cur; cur = null; try { c.g.gain.setTargetAtTime(0, now(), .03); c.n.stop(now() + .15); } catch (e) { } }
   // 안내방송(first)이 먼저다. 말이 겹칠 때 승객 대사는 조용히 넘어간다
-  function say(text, o = {}) {
-    if (!on) return true; const t = performance.now(); if (!o.first && t < busy) return true; busy = t + 900 + text.length * 150; if (onsay) onsay(text, o);
-    if (!T) return device(text, o); if (mute) return true; if (t < cool) return o.first ? device(text, o) : true;
-    try { Promise.resolve(T.speak(text, { voice: o.voice || 'rounded', rate: clamp(o.rate || 1, .7, 1.5), language: 'ko' })).catch(x => { const c = x && x.code; if (c === 'not_granted') mute = true; else if (c === 'rate_limited') { cool = performance.now() + (x.retryAfterMs || 60000); if (o.first) device(text, o); } else if (c === 'unavailable' || c === 'upstream_error') { cool = performance.now() + 20000; device(text, o); } }); return true; } catch (x) { return device(text, o); }
+  function say(list, o = {}) {
+    list = list.filter(Boolean); if (!on || !list.length) return !on; const t = performance.now(); if (!o.first && t < busy) return true; busy = t + 900 + list.reduce((a, c) => a + c[0].length, 0) * 150;
+    stop(); const my = turn; if (onsay) onsay(list[0][0], o);
+    Promise.all(list.map(clip)).then(bs => { if (my !== turn || !on) return; let at0 = now() + .02; if (!vox) { vox = ac.createGain(); vox.gain.value = 1.5; vox.connect(out); } const g = ac.createGain(); g.connect(vox); if (!o.first) duck(bs[0].duration, .2);
+      bs.forEach((b, i) => { const n = ac.createBufferSource(); n.buffer = b; n.connect(g); n.start(at0); at0 += b.duration + .25; cur = { n, g }; }); busy = performance.now() + (at0 - now()) * 1000; }).catch(() => { busy = 0; });
+    return true;
   }
-  const hush = () => { busy = 0; try { TTS && TTS.cancel(); } catch (e) { } try { T && Promise.resolve(T.stop()).catch(() => { }); } catch (e) { } };
+  const call = (...k) => { const v = V(); return v ? k.map(x => v.call[x]) : []; };
+  function line(k) { const v = V(), a = v && v.line[k]; if (!a) return []; let i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === lastLine[k]) i = (i + 1) % a.length; lastLine[k] = i; return [a[i]]; }
+  const hush = () => { busy = 0; if (ac) stop(); };
   // 배역: 목소리, 빠르기, 높이, 대사
   const VO = {
     citizen: ['airy', 1.15, 1.1, ['잠시만요, 저 내려요.', '아, 좀 지나갈게요.', '저 여기서 타야 돼요!']], drunk: ['buttery', .8, .7, ['야아, 딱 한 잔만 더 하자.', '내가 누군지 알아?', '나 안 취했다니까, 진짜.']], rheum: ['rounded', .8, .8, ['아이고, 무릎이야.', '비가 오려나, 삭신이 쑤시네.', '젊은 사람이 좀 비켜 봐.']],
@@ -107,13 +109,13 @@ const AU = (() => {
   };
   const GAP = { hit: 45, swing: 70, land: 90, throw: 60, sermon: 900, arrest: 900 };
   const api = {
-    init, music, UNIT, H, get on() { return on; }, get voice() { return voice && voice.name; }, get playing() { return playing; },
+    init, music, UNIT, H, get on() { return on; }, get playing() { return playing; },
     fx(n, e = {}) { if (!ac || !on || !H[n]) return; const t = performance.now(); if (t - (last[n] || 0) < (GAP[n] || 60)) return; last[n] = t; try { H[n](e); } catch (x) { } },
-    unit(k) { init(); if (!ac || !on) return; try { UNIT[k](); } catch (x) { } const v = VO[k]; setTimeout(() => { if (on && !say(pick3(v[3]), { voice: v[0], rate: v[1], pitch: v[2], who: k })) babble(mumble(v), .3); }, 420); },
+    unit(k) { init(); if (!ac || !on) return; try { UNIT[k](); } catch (x) { } const v = VO[k]; setTimeout(() => { if (on && !say(line(k), { who: k })) babble(mumble(v), .3); }, 420); },
     // 역 안내방송: 차임을 울리고 "ㅇㅇㅇ역"
-    station(name, tail = '') { if (!ac || !on) return; duck(4.2); [79, 76, 72].forEach((n, i) => tone(hz(n), .5, .16, 'sine', hz(n), at(i * .16))); busy = performance.now() + 700; setTimeout(() => say('이번 역은, ' + name + ', ' + name + '입니다.' + tail, { first: 1, voice: 'airy', rate: 1.02, pitch: 1.08 }), 480); },
-    tell(text, d = 0) { if (!ac || !on) return; duck(3 + d / 1000); busy = performance.now() + d + 200; setTimeout(() => say(text, { first: 1, voice: 'airy', rate: 1.02, pitch: 1.08 }), d); },
-    hush, set onsay(f) { onsay = f; }, get natural() { return !!T && !mute; },
+    station(name, change) { if (!ac || !on) return; duck(change ? 7.5 : 5); [79, 76, 72].forEach((n, i) => tone(hz(n), .5, .16, 'sine', hz(n), at(i * .16))); busy = performance.now() + 700; setTimeout(() => say(call(name, change && 'transfer'), { first: 1 }), 480); },
+    tell(key, d = 0) { if (!ac || !on) return; duck(4 + d / 1000); busy = performance.now() + d + 200; setTimeout(() => say(call(key), { first: 1 }), d); },
+    hush, set onsay(f) { onsay = f; }, get talking() { return performance.now() < busy; },
     // 터널의 어둠 속에서는 음악이 벽 너머처럼 살짝 먹먹해진다
     dark(v) { if (!ac || Math.abs(v - dark) < .04) return; dark = v; lpf.frequency.setTargetAtTime(16000 * Math.pow(.2, v), now(), .12); },
     toggle() { on = !on; if (out) out.gain.value = on ? .8 : 0; if (!on) hush(); return on; }, sched,

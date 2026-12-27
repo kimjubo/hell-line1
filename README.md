@@ -17,7 +17,8 @@
 
 - `rules.js` 규칙, 격투와 물리, 상대 인공지능
 - `models.js` 캐릭터, 열차, 창밖 3D 모델
-- `audio.js` 음악, 효과음, 음성
+- `audio.js` 음악, 효과음, 음성 재생
+- `voices.js` 배역별 대사와 안내방송 녹음. 음성 모델 Supertonic 3(OpenRAIL)으로 만든 기계 합성 음성
 - `menu.js` 로비와 덱 편성
 - `main.js` 화면, 카메라, 조작
 

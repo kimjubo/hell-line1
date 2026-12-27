@@ -64,7 +64,7 @@ const Menu = (() => {
     if (n < DMAX) B(n ? '한 장 더 넣기' : '덱에 넣기', () => { if (full) { pick = k; $('p-cards').scrollTop = 0; } else { deck().push(k); save(); } close(); draw(); }, 1); if (n) B(n > 1 ? '한 장 빼기' : '덱에서 빼기', () => { const d = deck(); d.splice(slot ?? d.lastIndexOf(k), 1); save(); close(); draw(); }, n >= DMAX); B('목소리 듣기', () => AU.unit(k)); B('닫기', close); nav.firstChild.focus();
   }
   function vs() {
-    foe = BOTS[Math.floor(Math.random() * BOTS.length)]; const V = $('vs'); V.hidden = false; $('v1').textContent = foe.n; $('v0').textContent = RANK[rank()][1]; $('vd0').innerHTML = $('vd1').innerHTML = ''; deck().forEach(k => $('vd0').append(face(k, 120))); foe.d.forEach((k, n) => { if (n < 8) $('vd1').append(face(k, 120)); }); V.classList.remove('on'); void V.offsetWidth; V.classList.add('on'); AU.init(); AU.UNIT.dodo(); AU.tell('인천행 열차가 출발합니다. 안전선 안쪽으로 한 걸음 물러나 주세요.', 250);
+    foe = BOTS[Math.floor(Math.random() * BOTS.length)]; const V = $('vs'); V.hidden = false; $('v1').textContent = foe.n; $('v0').textContent = RANK[rank()][1]; $('vd0').innerHTML = $('vd1').innerHTML = ''; deck().forEach(k => $('vd0').append(face(k, 120))); foe.d.forEach((k, n) => { if (n < 8) $('vd1').append(face(k, 120)); }); V.classList.remove('on'); void V.offsetWidth; V.classList.add('on'); AU.init(); AU.UNIT.dodo(); AU.tell('depart', 250);
     clearTimeout(vsT); vsT = setTimeout(begin, 2600);
   }
   function begin() { if ($('vs').hidden) return; clearTimeout(vsT); $('vs').hidden = true; hide(); go(st.train, TRAINS[st.train][3], [...deck()], foe); }
