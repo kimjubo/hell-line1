@@ -53,6 +53,8 @@ function render(dt, frozen) {
   // 지하 터널: 역을 떠나면 형광등이 깜빡이다 꺼지고, 다음 역이 다가오면 다시 들어온다
   const want = !out && S.ph === 'run' && S.pt > .8 && S.pt < RUN - 1.5 && !S.over ? 1 : 0; nt += clamp(want - nt, -dt * 1.9, dt * 1.5); spark = Math.max(0, spark - dt * 5); white = Math.max(0, white - dt * 1.6); let dkn = clamp(nt); if (!calm && dkn > 0 && dkn < 1) dkn = clamp(dkn + Math.sin(dkn * 21) * .22 * (1 - dkn)); const lit = 1 - dkn, bz = calm ? .5 : Math.pow(Math.abs(((camX + dist) / 16 % 1) - .5) * 2, 7);
   LT.hm.intensity = .78 * lit + .035 * dkn + spark * .28 * dkn; LT.k.intensity = .72 * lit + spark * .75 * dkn; LT.b.intensity = .18 * lit + .03 * dkn; LT.rim.intensity = dkn * (.75 + bz * 1.3); LT.rim.color.set(Math.floor((camX + dist) / 16 + .5) % 3 < 2 ? '#ff9a55' : '#86c4e8'); train.U.k.value = dkn; train.U.d.value = calm ? 0 : dist; train.U.f.value = spark; train.haze.forEach(m => m.visible = dkn > .01); train.paper.forEach(m => m.color.setScalar(.12 + .88 * lit)); AU.dark(mode === 'play' ? dkn : 0);
+  // 터널에 막 들어선 1초만 완전한 실루엣, 그 뒤로는 유닛이 제 빛을 되찾는다
+  GLOW.value = dkn * clamp((S.pt - 1.9) / .6) * .95; RIMW.value = crawl > 60 ? 0 : clamp(H / camD() / (2 * T17) * .02, 1.5, 3) * 2 / H; ASP.value = W / H;
   // 카메라
   const d = camD(), jx = calm ? 0 : Math.sin(clock * 31) * .006 * sp + Math.sin(clock * 67) * shake * .05, jy = calm ? 0 : Math.sin(clock * 23) * .008 * sp + Math.sin(clock * 83) * shake * .07; cam3.position.set(camX + jx, 2.62 + jy, d); cam3.lookAt(camX + jx, 1.12 + jy, 0); tilt *= Math.max(0, 1 - dt * 2.6); if (!calm) cam3.rotateZ(tilt * .075); cam3.updateMatrixWorld();
   // 열차
@@ -70,16 +72,23 @@ function render(dt, frozen) {
 const waiters = {}; let cp0 = '';
 /* ---------- 글자와 체력 막대 ---------- */
 const word = (t, x, y, s, c, rot = 0) => { g2.save(); g2.translate(x, y); g2.rotate(rot); g2.font = `400 ${s}px ${FONT}`; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineJoin = 'round'; g2.lineWidth = s * .24; g2.strokeStyle = OUT; g2.strokeText(t, 0, 0); g2.fillStyle = c; g2.fillText(t, 0, 0); g2.restore(); };
+// 체력 막대: 다친 유닛만 보여주고, 겹치면 위로 비켜 세운다
+const LIFT = new WeakMap(), hurtBar = u => u.k !== 'thief' && u.hp < u.mh - .5 && u.hp > 0;
+function barLift() {
+  const L = [], w = H / camD() / (2 * T17) * .5; for (const u of S.units) if (!u.board && hurtBar(u) && Math.abs(u.p.x - camX) < half() + 1) { const [x, y] = P2(u.p.x, u.p.y + u.b.top + (u.k === 'musical' ? .42 : .2), u.p.z); L.push({ u, x, y }); }
+  L.sort((a, b) => a.u.id - b.u.id); L.forEach((a, i) => { let y = a.y; for (let n = 0; n < 6; n++) { const h = L.find((b, j) => j < i && Math.abs(b.x - a.x) < w + 4 && Math.abs(b.t - y) < 9); if (!h) break; y = h.t - 9; } a.t = y; const o = LIFT.get(a.u) || 0; LIFT.set(a.u, o + (a.y - y - o) * .2); });
+}
 function overlay() {
   g2.clearRect(0, 0, W, H); const U = H / camD() / (2 * Math.tan(17 * Math.PI / 180)); // 1 단위가 몇 픽셀인지
   const t0 = targetCar(0), t1 = targetCar(1);
   for (let c = 0; c < CARS; c++) { const [x, y] = P2(c * CW + 4.5, 3.1, 1.75); if (x < -160 || x > W + 160) continue; const o = S.own[c], s = clamp(U * .26, 13, 22), home = c === (o ? 4 : 0) && !S.seats[c].some(e => e && e.team === o), far = CW * U < 130, txt = far ? c + 1 + '' : `${c + 1}번 칸` + (o < 0 ? '' : home ? ' 기지' : ' 점령');
     g2.font = `400 ${s}px ${FONT}`; const w = g2.measureText(txt).width + s * 1.3, h = s * 1.55; g2.fillStyle = o < 0 ? OUT : TEAMC[o]; g2.beginPath(); g2.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g2.fill(); g2.fillStyle = '#fff'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(txt, x, y + 1);
     for (const t of [0, 1]) if ((t ? t1 : t0) === c) { const n = need(c), a = Math.min(n, crowd(c, t)), z = s * (far ? .4 : .72); for (let i = 0; i < n; i++) { g2.fillStyle = i < a ? TEAMC[t] : '#14201daa'; g2.strokeStyle = '#fff'; g2.lineWidth = 1.6; g2.beginPath(); g2.arc(x + (t ? 1 : -1) * (w / 2 + z * .9 + i * z * 1.25), y, z / 2, 0, 7); g2.fill(); g2.stroke(); } } }
+  barLift();
   for (const u of S.units) {
-    if (u.board || Math.abs(u.p.x - camX) > half() + 2) continue; const top = u.b.top + (u.k === 'musical' ? .42 : .2), [x, y] = P2(u.p.x, u.p.y + top, u.p.z), w = U * .5;
-    if (u.k !== 'thief') { g2.fillStyle = OUT; g2.fillRect(x - w / 2 - 1, y - 3, w + 2, 6); g2.fillStyle = TEAMC[u.team]; g2.fillRect(x - w / 2, y - 2, w * clamp(u.hp / u.mh), 4); }
-    if (u.ace) { g2.font = `400 ${clamp(U * .15, 11, 17)}px ${FONT}`; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineWidth = 4; g2.strokeStyle = OUT; const s = `★ ${u.nm}씨 ${u.kl}`; g2.strokeText(s, x, y - 12); g2.fillStyle = '#ffe45c'; g2.fillText(s, x, y - 12); } if (u.boost) { g2.fillStyle = '#ffe07a'; g2.beginPath(); g2.moveTo(x - w / 2 - 12, y + 4); g2.lineTo(x - w / 2 - 3, y + 4); g2.lineTo(x - w / 2 - 7.5, y - 5); g2.fill(); } if (u.slow) { g2.fillStyle = '#ff9ccc'; g2.beginPath(); g2.moveTo(x + w / 2 + 3, y - 4); g2.lineTo(x + w / 2 + 12, y - 4); g2.lineTo(x + w / 2 + 7.5, y + 5); g2.fill(); }
+    if (u.board || Math.abs(u.p.x - camX) > half() + 2) continue; const top = u.b.top + (u.k === 'musical' ? .42 : .2), [x, y0] = P2(u.p.x, u.p.y + top, u.p.z), y = y0 - (LIFT.get(u) || 0), w = U * .5, bar = hurtBar(u);
+    if (bar) { g2.fillStyle = OUT; g2.fillRect(x - w / 2 - 1, y - 3, w + 2, 6); g2.fillStyle = TEAMC[u.team]; g2.fillRect(x - w / 2, y - 2, w * clamp(u.hp / u.mh), 4); }
+    if (u.ace) { g2.font = `400 ${clamp(U * .15, 11, 17)}px ${FONT}`; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineWidth = 4; g2.strokeStyle = OUT; const s = `★ ${u.nm}씨 ${u.kl}`; g2.strokeText(s, x, y - 12); g2.fillStyle = '#ffe45c'; g2.fillText(s, x, y - 12); } const mx0 = bar ? w / 2 : 0; if (u.boost) { g2.fillStyle = '#ffe07a'; g2.beginPath(); g2.moveTo(x - mx0 - 12, y + 4); g2.lineTo(x - mx0 - 3, y + 4); g2.lineTo(x - mx0 - 7.5, y - 5); g2.fill(); } if (u.slow) { g2.fillStyle = '#ff9ccc'; g2.beginPath(); g2.moveTo(x + mx0 + 3, y - 4); g2.lineTo(x + mx0 + 12, y - 4); g2.lineTo(x + mx0 + 7.5, y + 5); g2.fill(); }
     if (u.par === -1) { const z = U * .13, b = y - U * .12; g2.fillStyle = OUT; g2.fillRect(x - z, b - z * 2.9, z * 2, z * 3); g2.fillStyle = Math.sin(clock * 12) > 0 || calm ? '#ff5a3c' : '#fff'; g2.fillRect(x - z * .75, b - z * 2.6, z * 1.5, z * 2.4); g2.fillStyle = '#fff'; g2.font = `500 ${z * 2}px sans-serif`; g2.textAlign = 'center'; g2.fillText('!', x, b - z * 1.3); }
     if (u.k === 'yogurt' && !u.par) for (let i = 0; i < 2; i++) { const r = (clock * .6 + i / 2) % 1; g2.globalAlpha = 1 - r; g2.fillStyle = '#c9f5a8'; g2.font = `700 ${U * .24}px sans-serif`; g2.textAlign = 'center'; g2.fillText('+', x + (i ? 1 : -1) * U * .35, y + U * .5 - r * U * .8); g2.globalAlpha = 1; }
     if (u.par > 0) for (let i = 0; i < 3; i++) { const a = clock * 4 + i * 2.1, cap = i ? cp0 : cp0 = (S.units.find(v => v.id === u.par) || {}).k; g2.fillStyle = '#ffe45c'; g2.font = `500 ${U * .16}px sans-serif`; g2.fillText(cap === 'dodo' ? '道' : '✝', x + Math.cos(a) * U * .3, y + U * .16 + Math.sin(a) * U * .07); }
@@ -122,7 +131,7 @@ function hud() {
 // 환승: 버튼을 누르고 버릴 카드를 고른다
 let swapping = false; const swapMode = () => { if (mode === 'play' && !S.over && S.swap[0]) { swapping = !swapping; hud(); } }; $('swp').onclick = swapMode;
 function buy(i) { if (mode !== 'play' || S.over) return; AU.init(); if (swapping && S.swap[0]) { swapping = false; if (swap(0, i)) AU.fx('sale'); hud(); return; } const k = S.deck[0][i]; if (play(0, i)) AU.unit(k); else AU.fx('no'); hud(); }
-function banner(t, c) { const b = $('banner'); b.className = 'han ' + c; b.innerHTML = '<span></span>'; b.firstChild.textContent = t; void b.offsetWidth; b.classList.add('on'); }
+function banner(t, c) { const b = $('banner'); b.className = 'han ' + c; b.innerHTML = '<span></span>'; b.firstChild.textContent = t; $('tip').hidden = true; if (tipT > 0 && tipT > 3.5 && tip > 0 && tip < 9) tip--; tipT = Math.max(2.1, Math.min(tipT, 2.1)); void b.offsetWidth; b.classList.add('on'); }
 // 추임새: 맞은 유닛, 적과 맞붙어 밀치는 유닛, 점령한 유닛이 한마디씩 한다. 간격은 소리 쪽에서 띄운다
 let shT = 0; const shU = new Map();
 function shout(u, n) { if (!u || (shU.get(u.id) || -99) > clock - 9) return; if (AU.shout(u.k, n, (u.p.x - camX) / half())) shU.set(u.id, clock); }
@@ -176,7 +185,7 @@ ov2.addEventListener('wheel', e => { e.preventDefault(); if (mode === 'title') r
 ov2.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); ov2.setPointerCapture(e.pointerId); if (pts.size === 2) { gap = pair()[0]; drag = null; } else drag = [e.clientX, camX]; }; ov2.onpointermove = e => { if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [g, x] = pair(); zoom(gap / g, x - ov2.getBoundingClientRect().left); gap = g; } else if (drag) { camX = drag[1] - (e.clientX - drag[0]) / W * half() * 2; manual = 4; camTo = null; clampCam(); } }; ov2.onpointerup = ov2.onpointercancel = e => { pts.delete(e.pointerId); const l = [...pts.values()][0]; drag = l ? [l[0], camX] : null; };
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !S.over) show('pause'); });
 
-let pv = 0, acc = 0, slowN = 0, fastN = 0;
+let crawl = 0, pv = 0, acc = 0, slowN = 0, fastN = 0;
 function frame(dt) {
   const run = mode === 'play' || mode === 'title' || mode === 'over'; if (run) { acc += dt * (mode === 'play' ? speed : 1); let n = 0; while (acc >= 1 / 60 && n++ < 8) { step(1 / 60); acc -= 1 / 60; } if (n >= 8) acc = 0; if (mode === 'title' && S.over) newGame(1, true); }
   events(); if (!drag) { manual = Math.max(0, manual - dt); if (!manual) camTo = null; const t = camTo != null ? camTo : manual ? camX : front(); camX += (t - camX) * Math.min(1, dt * (camTo != null ? 6 : 1.8)); } clampCam(); render(dt, !run); hud(); if (mode === 'play') { tips(dt); chatter(dt); }
@@ -184,6 +193,7 @@ function frame(dt) {
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - pv) / 1000 || 0, dt = Math.min(.07, raw); pv = now; frame(dt);
   // 느린 기기에서는 해상도를 낮춘다
+  if (crawl <= 60) crawl = clock > 2 && q === LV.length - 1 && raw > .045 && raw < .2 ? crawl + 1 : Math.max(0, crawl - .5); // 해상도를 다 낮춰도 초당 22장이 안 되면 편 테두리를 끈다
   if (clock > 2 && raw > .024 && raw < .2) slowN++; else slowN = Math.max(0, slowN - .7); if (slowN > 45 && q < LV.length - 1) { q++; slowN = 0; size(); }
 }
 function boot(d) {
