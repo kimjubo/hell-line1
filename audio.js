@@ -1,6 +1,6 @@
 // 소리: 전부 합성음. 가야금은 뜯는 줄을 흉내 내는 카플러스-스트롱 방식, 안내방송과 대사는 voices.js의 녹음
 const AU = (() => {
-  const BGM = .432; // 음악 크기
+  const BGM = .432, UV = 1.15; // 음악 크기, 유닛 목소리 크기(안내방송은 1)
   let lpf, dark = 0, ac, out, bgm, fxg, hits, nb, on = true, timer, next = 0, step = 0, playing = false, strings = {}, last = {}, busy = 0;
   const hz = n => 440 * Math.pow(2, (n - 69) / 12), now = () => ac.currentTime;
   function init(ctx) {
@@ -75,7 +75,7 @@ const AU = (() => {
   function say(list, o = {}) {
     list = list.filter(Boolean); if (!on || !list.length) return !on; const t = performance.now(); if (!o.first && t < busy) return true; busy = t + 900 + list.reduce((a, c) => a + c[0].length, 0) * 150;
     stop(); const my = turn; if (onsay) onsay(list[0][0], o);
-    Promise.all(list.map(clip)).then(bs => { if (my !== turn || !on) return; let at0 = now() + .02; if (!vox) { vox = ac.createGain(); vox.gain.value = 1.5; vox.connect(out); } const g = ac.createGain(); g.connect(vox); if (!o.first) duck(bs[0].duration, .24);
+    Promise.all(list.map(clip)).then(bs => { if (my !== turn || !on) return; let at0 = now() + .02; if (!vox) { vox = ac.createGain(); vox.gain.value = 1.5; vox.connect(out); } const g = ac.createGain(); g.gain.value = o.who ? UV : 1; g.connect(vox); if (!o.first) duck(bs[0].duration, .24);
       bs.forEach((b, i) => { const n = ac.createBufferSource(); n.buffer = b; n.connect(g); n.start(at0); at0 += b.duration + .25; cur = { n, g }; }); busy = performance.now() + (at0 - now()) * 1000; }).catch(() => { busy = 0; });
     return true;
   }
@@ -85,7 +85,7 @@ const AU = (() => {
   let shoutT = 0, lastS = '';
   function shout(k, n, pan = 0) {
     const v = V(), c = v && v.shout && v.shout[k] && v.shout[k][n], t = performance.now(); if (!ac || !on || !c || t < shoutT || t < busy || c[0] === lastS) return false; shoutT = t + 1700 + Math.random() * 1700; lastS = c[0];
-    clip(c).then(b => { if (!on || performance.now() < busy) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = .97 + Math.random() * .06; g.gain.value = 1.15; s.connect(g); if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-.7, Math.min(.7, pan)); g.connect(p); p.connect(out); } else g.connect(out); s.start(); if (cur0) try { cur0.stop(); } catch (e) { } cur0 = s; }).catch(() => { }); return true;
+    clip(c).then(b => { if (!on || performance.now() < busy) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = .97 + Math.random() * .06; g.gain.value = 1.15 * UV; s.connect(g); if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-.7, Math.min(.7, pan)); g.connect(p); p.connect(out); } else g.connect(out); s.start(); if (cur0) try { cur0.stop(); } catch (e) { } cur0 = s; }).catch(() => { }); return true;
   }
   let cur0 = null;
   const hush = () => { busy = 0; if (ac) stop(); if (cur0) { try { cur0.stop(); } catch (e) { } cur0 = null; } };
