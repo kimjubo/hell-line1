@@ -58,13 +58,13 @@ const MOVES = {
 // 체형: 다리, 팔, 몸통 길이, 어깨너비, 두께, 팔다리 굵기, 머리 크기
 const BUILD = {
   citizen: [.9, .72, 1, 1, 1, 1, 1], drunk: [.76, .74, 1.04, 1.14, 1.3, 1.02, 1.12], rheum: [.66, .76, .8, .92, 1.05, .8, 1.16], thief: [.92, .84, .82, .8, .8, .78, .92], hw: [.8, .88, 1.05, 1.24, 1.2, 1.24, 1], sw: [1, .74, .88, .88, .88, .84, 1.14],
-  cop: [.98, .78, 1.06, 1.17, 1.05, 1.12, .95], musical: [1.17, .92, .87, .85, .85, .76, .92], gongik: [1.02, .94, 1.2, 1.44, 1.4, 1.42, .97], preacher: [.97, .92, 1.02, .78, .8, .7, 1.1],
-  bike: [.96, .8, .96, .94, .9, .95, 1.02], hiker: [.78, .74, .98, 1.08, 1.12, 1.04, 1.06], spread: [.86, .8, 1.08, 1.46, 1.55, 1.38, 1.08], streamer: [.88, .7, .86, .84, .84, .76, 1.2], zombie: [.94, .96, .98, .9, .82, .78, 1], gym: [.84, .84, 1.12, 1.5, 1.2, 1.5, .84], yogurt: [.72, .72, .9, 1.06, 1.12, 1, 1.12], pigeon: [.88, .8, .96, 1, 1.1, .9, 1.04], bboy: [.86, .84, .82, .92, .88, .92, 1.08], dodo: [1.02, .86, .94, .84, .84, .8, 1.02],
+  cop: [.98, .78, 1.06, 1.17, 1.05, 1.12, .95], musical: [.98, .8, .95, .86, .86, .8, .97], gongik: [1.02, .94, 1.2, 1.44, 1.4, 1.42, .97], preacher: [.97, .92, 1.02, .78, .8, .7, 1.1],
+  bike: [.96, .8, .96, .94, .9, .95, 1.02], hiker: [.78, .74, .98, 1.08, 1.12, 1.04, 1.06], spread: [.86, .8, 1.08, 1.46, 1.55, 1.38, 1.08], streamer: [.88, .7, .86, .84, .84, .76, 1.2], zombie: [.92, .76, .98, .92, .86, .84, 1.02], gym: [.84, .84, 1.12, 1.5, 1.2, 1.5, .84], yogurt: [.72, .72, .9, 1.06, 1.12, 1, 1.12], pigeon: [.88, .8, .96, 1, 1.1, .9, 1.04], bboy: [.86, .84, .82, .92, .88, .92, 1.08], dodo: [1.02, .86, .94, .84, .84, .8, 1.02],
 };
-// 신장: 유닛마다 크게 다르고, 같은 유닛끼리도 한 명 한 명 조금씩 다르다. 시민은 아이부터 장신까지 섞여 있다
-const TALL = { drunk: .95, rheum: .82, thief: .88, hw: 1, sw: 1.07, cop: 1.09, musical: 1.13, gongik: 1.12, preacher: 1.1, bike: 1, hiker: .86, spread: .98, streamer: .82, zombie: 1.09, gym: .9, yogurt: .83, pigeon: .97, bboy: .88, dodo: 1.17 };
+// 신장: 유닛마다 크게 다르고, 같은 유닛끼리도 한 명 한 명 조금씩 다르다. 시민은 평균 키 언저리에서 조금씩만 다르다
+const TALL = { drunk: .95, rheum: .82, thief: .88, hw: 1, sw: 1.07, cop: 1.09, musical: 1, gongik: 1.12, preacher: 1.1, bike: 1, hiker: .86, spread: .98, streamer: .82, zombie: 1, gym: .9, yogurt: .83, pigeon: .97, bboy: .88, dodo: 1.17 };
 const build3 = (k, v) => {
-  const [leg, arm, tor, w, d, th, hd] = BUILD[k], s = k === 'citizen' ? [1, .74, 1.12, .9, 1.2, .82][v % 6] : TALL[k] * [1, .95, 1.03, .97, 1.05, .92][v % 6], W = Math.sqrt(s) * (k === 'citizen' ? [1, .92, 1.14, 1.08, .94, .95][v % 6] : 1);
+  const [leg, arm, tor, w, d, th, hd] = BUILD[k], s = k === 'citizen' ? [1, .92, 1.04, .96, 1.03, .94][v % 6] : TALL[k] * [1, .95, 1.03, .97, 1.05, .92][v % 6], W = Math.sqrt(s) * (k === 'citizen' ? [1, .95, 1.06, 1.04, .97, .97][v % 6] : 1);
   const b = { leg: leg * s, arm: arm * s, tor: tor * s, w: w * W, d: d * W, th: th * W, hd: hd * Math.pow(s, .4) }; b.st = .5 * b.tor + b.leg * .955 + .09; b.sit = .56 + .5 * b.tor; b.top = .28 * b.tor + .27 * b.hd; b.bh = V(.25 * b.w, (.84 * b.tor + .27 * b.hd) / 2, .19 * b.d); return b;
 };
 /* ---------- 합승: 같은 역에서 함께 타면 터지는 짝 ---------- */
@@ -197,7 +197,7 @@ function limbs(u, dt) {
     else if (sit) t = l.leg ? V(u.p.x + l.side * .13, .1, u.p.z + .62) : add(rot(u.q, V(l.side * .13, -.36, .36 + (l.side > 0 ? .06 : 0))), u.p);
     else if (l.leg) {
       const ph = u.ph + (l.side > 0 ? 0 : Math.PI), run = Math.min(1, sp / 1.2);
-      if (u.air) t = add(rot(u.q, V(l.b.x * 1.2, l.b.y - LL * .6, l.side * .25)), u.p); else { t = rot(yq, V(l.b.x * (u.near ? 1.7 : 1.1) + mv.x * .14 * Math.sin(ph), 0, (u.near ? l.side * .2 : l.side * .04) * (1 - run) + mv.z * .17 * Math.sin(ph))); t.x += u.p.x; t.z += u.p.z; t.y = .09 + Math.max(0, Math.cos(ph)) * .24 * run; }
+      if (u.air) t = add(rot(u.q, V(l.b.x * 1.2, l.b.y - LL * .6, l.side * .25)), u.p); else { t = rot(yq, V(l.b.x * (u.near ? 1.7 : 1.1) + mv.x * .14 * Math.sin(ph), 0, (u.near ? l.side * .2 : l.side * .04) * (1 - run) + mv.z * .17 * Math.sin(ph))); t.x += u.p.x; t.z += u.p.z; t.y = .09 + Math.max(0, Math.cos(ph)) * .24 * run; if (u.k === 'zombie') t.y = .09 + (t.y - .09) * (l.side > 0 ? .75 : .12); }
       if (u.k === 'musical' && !u.near && sp < .3 && !u.par) { const d = Math.sin(S.t * 5 + u.id); if (d * l.side > 0) { t = add(rot(yq, V(l.side * .25, -.1 + Math.abs(d) * .3, .5 * Math.abs(d))), s); } }
     } else {
       const bob = Math.sin(u.ph * .7 + i) * .02;
@@ -206,7 +206,7 @@ function limbs(u, dt) {
       else if (u.k === 'musical' && !a) { const d = Math.sin(S.t * 5 + u.id) * .14; t = V(l.side * .52, .55 + d * l.side, .1); }
       else if (u.k === 'sw' && l.side > 0 && !u.near) t = V(.12, .22 + Math.sin(S.t * 8) * .02, .28);
       else if ((u.k === 'hw' || u.k === 'sw') && l.side < 0 && !u.near) t = V(-.34, -.42, -.3);
-      else if (u.k === 'zombie' && !u.near && !a) t = V(l.side * .16, .12 + Math.sin(S.t * 2 + i) * .04, .72);
+      else if (u.k === 'zombie' && !a) t = V(l.side * .15, .2 + Math.sin(u.ph + l.side * 1.2) * .08, .95); // 두 팔을 앞으로 뻗는다
       else if ((u.k === 'dodo' && u.tg.length) || (u.k === 'streamer' && l.side > 0 && !u.near)) t = V(.14, u.k === 'dodo' ? .02 : .34, .6);
       else if (u.k === 'thief') t = V(l.side * .22, -.12 + Math.sin(u.ph + i * 3) * .08, .42);
       else if (u.near || a) t = V(l.side * .17, .1 + bob, l.side > 0 ? .3 : .44); // 겨루기 자세
@@ -352,13 +352,13 @@ function stepUnit(u, dt) {
   if (rigid(u)) return;
   if (u.seat >= 0) { u.p.x += (u.sc * CW + SEATX(u.seat) - u.p.x) * .15; u.p.z += (SEATZ - u.p.z) * .15; u.p.y += (u.b.sit - u.p.y) * .15; u.vel = V(); u.air = 0; u.yaw += angd(0, u.yaw) * .15; }
   else {
-    const sy = u.b.st - (u.near ? .05 : 0) + (u.k === 'musical' && !u.par && !u.near ? Math.abs(Math.sin(S.t * 5 + u.id)) * .06 : 0);
+    const sy = u.b.st - (u.near ? .05 : 0) + (u.k === 'musical' && !u.par && !u.near ? Math.abs(Math.sin(S.t * 5 + u.id)) * .06 : 0) - (u.k === 'zombie' ? Math.max(0, Math.sin(u.ph)) * .07 : 0);
     if (u.air) { u.vel.y -= G * dt; if (u.vel.y <= 0 && u.p.y <= sy) { u.air = 0; u.vel.y = Math.max(u.vel.y, -4); } } else u.vel.y += (430 * (sy - u.p.y) - 27 * u.vel.y) * dt;
     add(u.p, u.vel, dt); if (u.board && (u.p.z > -1.25 || u.born > 4)) { u.board = 0; u.p.z = Math.max(u.p.z, -1.25); } walls(u, .3, .1);
     const F = fwd(u), fs = dot(u.vel, F), ss = u.vel.x * F.z - u.vel.z * F.x; p = clamp(fs * .06, -.25, .3); r = clamp(-ss * .05, -.25, .25);
   }
   const a = u.st === 'attack' && u.atk; if (a) { const m = a.m, k = a.t < a.T[0] ? -.45 * a.t / a.T[0] : a.t < a.T[0] + a.T[1] ? 1 : Math.max(0, 1 - (a.t - a.T[0] - a.T[1]) / a.T[2] * 1.4), sd = u.L[a.i].side; p += (m.pitch || 0) * k; tw = (m.tw || 0) * k * sd; r += (m.roll || 0) * k * sd; }
-  if (u.st === 'hurt') p -= .3; if (u.k === 'rheum' && u.seat < 0 && !u.mir) p += .5; if (u.k === 'thief') p += .28; if (u.k === 'bike') p += .42; if (u.k === 'zombie' && !a) { p += .14; r += Math.sin(S.t * 1.9 + u.id) * .12; } if (u.k === 'drunk' && !a) { r += Math.sin(S.t * 2.3 + u.id) * .16; p += Math.sin(S.t * 1.7 + u.id) * .1; } if (u.k === 'musical' && !a && !u.par) r += Math.sin(S.t * 5 + u.id) * .14; if (u.par) p -= .2;
+  if (u.st === 'hurt') p -= .3; if (u.k === 'rheum' && u.seat < 0 && !u.mir) p += .5; if (u.k === 'thief') p += .28; if (u.k === 'bike') p += .42; if (u.k === 'zombie' && !a) { p += .12 + Math.sin(u.ph * 2) * .07; r += Math.sin(u.ph) * .24; tw = Math.sin(u.ph + .8) * .22; } // 비틀비틀 한쪽 다리를 끈다 if (u.k === 'drunk' && !a) { r += Math.sin(S.t * 2.3 + u.id) * .16; p += Math.sin(S.t * 1.7 + u.id) * .1; } if (u.k === 'musical' && !a && !u.par) r += Math.sin(S.t * 5 + u.id) * .14; if (u.par) p -= .2;
   upright(u, p, r, tw, u.st === 'hurt' ? 150 : 300, dt); limbs(u, dt);
 }
 
