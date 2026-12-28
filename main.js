@@ -54,7 +54,7 @@ function render(dt, frozen) {
   const want = !out && S.ph === 'run' && S.pt > .8 && S.pt < RUN - 1.5 && !S.over ? 1 : 0; nt += clamp(want - nt, -dt * 1.9, dt * 1.5); spark = Math.max(0, spark - dt * 5); white = Math.max(0, white - dt * 1.6); let dkn = clamp(nt); if (!calm && dkn > 0 && dkn < 1) dkn = clamp(dkn + Math.sin(dkn * 21) * .22 * (1 - dkn)); const lit = 1 - dkn, bz = calm ? .5 : Math.pow(Math.abs(((camX + dist) / 16 % 1) - .5) * 2, 7);
   LT.hm.intensity = .78 * lit + .035 * dkn + spark * .28 * dkn; LT.k.intensity = .72 * lit + spark * .75 * dkn; LT.b.intensity = .18 * lit + .03 * dkn; LT.rim.intensity = dkn * (.75 + bz * 1.3); LT.rim.color.set(Math.floor((camX + dist) / 16 + .5) % 3 < 2 ? '#ff9a55' : '#86c4e8'); train.U.k.value = dkn; train.U.d.value = calm ? 0 : dist; train.U.f.value = spark; train.haze.forEach(m => m.visible = dkn > .01); train.paper.forEach(m => m.color.setScalar(.12 + .88 * lit)); AU.dark(mode === 'play' ? dkn : 0);
   // 터널에 막 들어선 1초만 완전한 실루엣, 그 뒤로는 유닛이 제 빛을 되찾는다
-  GLOW.value = dkn * clamp((S.pt - 1.9) / .6) * .95; RIMW.value = crawl > 60 ? 0 : clamp(H / camD() / (2 * T17) * .02, 1.5, 3) * 2 / H; ASP.value = W / H;
+  GLOW.value = dkn * clamp((S.pt - 1.9) / .6) * .95; RIMW.value = crawl > 60 ? 0 : clamp(H / camD() / (2 * T17) * .026, 1.8, 3.6) * 2 / H; ASP.value = W / H;
   // 카메라
   const d = camD(), jx = calm ? 0 : Math.sin(clock * 31) * .006 * sp + Math.sin(clock * 67) * shake * .05, jy = calm ? 0 : Math.sin(clock * 23) * .008 * sp + Math.sin(clock * 83) * shake * .07; cam3.position.set(camX + jx, 2.62 + jy, d); cam3.lookAt(camX + jx, 1.12 + jy, 0); tilt *= Math.max(0, 1 - dt * 2.6); if (!calm) cam3.rotateZ(tilt * .075); cam3.updateMatrixWorld();
   // 열차
