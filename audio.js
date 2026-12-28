@@ -75,8 +75,8 @@ const AU = (() => {
   function say(list, o = {}) {
     list = list.filter(Boolean); if (!on || !list.length) return !on; const t = performance.now(); if (!o.first && t < busy) return true; busy = t + 900 + list.reduce((a, c) => a + c[0].length, 0) * 150;
     stop(); const my = turn; if (onsay) onsay(list[0][0], o);
-    Promise.all(list.map(clip)).then(bs => { if (my !== turn || !on) return; let at0 = now() + .02; if (!vox) { vox = ac.createGain(); vox.gain.value = 1.5; vox.connect(out); } const g = ac.createGain(); g.gain.value = o.who ? UV : 1; g.connect(vox); if (!o.first) duck(bs[0].duration, .24);
-      bs.forEach((b, i) => { const n = ac.createBufferSource(); n.buffer = b; n.connect(g); n.start(at0); at0 += b.duration + .25; cur = { n, g }; }); busy = performance.now() + (at0 - now()) * 1000; }).catch(() => { busy = 0; });
+    Promise.all(list.map(clip)).then(bs => { if (my !== turn || !on) return; let at0 = now() + .02; if (!vox) { vox = ac.createGain(); vox.gain.value = 1.5; vox.connect(out); } const g = ac.createGain(); g.gain.value = o.who || o.cue ? UV : 1; g.connect(vox); if (!o.first) duck(bs.reduce((a, b) => a + b.duration + .25, -.25), .24);
+      bs.forEach((b, i) => { if (o.cue) setTimeout(() => { if (my === turn && on) o.cue(list[i]); }, (at0 - now()) * 1000); const n = ac.createBufferSource(); n.buffer = b; n.connect(g); n.start(at0); at0 += b.duration + .25; cur = { n, g }; }); busy = performance.now() + (at0 - now()) * 1000; if (o.cue) skitT = busy; }).catch(() => { busy = 0; });
     return true;
   }
   const call = (...k) => { const v = V(); return v ? k.map(x => v.call[x]) : []; };
@@ -88,7 +88,10 @@ const AU = (() => {
     clip(c).then(b => { if (!on || performance.now() < busy) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = .97 + Math.random() * .06; g.gain.value = 1.15 * UV; s.connect(g); if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-.7, Math.min(.7, pan)); g.connect(p); p.connect(out); } else g.connect(out); s.start(); if (cur0) try { cur0.stop(); } catch (e) { } cur0 = s; }).catch(() => { }); return true;
   }
   let cur0 = null;
-  const hush = () => { busy = 0; if (ac) stop(); if (cur0) { try { cur0.stop(); } catch (e) { } cur0 = null; } };
+  // 만담. cue: 한 마디가 시작될 때마다 불린다
+  let skitT = 0; const hold = () => Math.max(0, skitT - performance.now()); // 안내방송은 만담이 끝날 때까지 기다린다
+  function skit(n, cue) { const v = V(), l = v && v.skit && v.skit[n]; if (!ac || !on || !l || performance.now() < busy) return false; if (cur0) { try { cur0.stop(); } catch (e) { } cur0 = null; } say(l, { cue }); skitT = busy; return true; }
+  const hush = () => { busy = skitT = 0; if (ac) stop(); if (cur0) { try { cur0.stop(); } catch (e) { } cur0 = null; } };
   // 배역: 목소리, 빠르기, 높이, 대사
   const VO = {
     citizen: ['airy', 1.15, 1.1, ['잠시만요, 저 내려요.', '아, 좀 지나갈게요.', '저 여기서 타야 돼요!']], drunk: ['buttery', .8, .7, ['야아, 딱 한 잔만 더 하자.', '내가 누군지 알아?', '나 안 취했다니까, 진짜.']], rheum: ['rounded', .8, .8, ['아이고, 무릎이야.', '비가 오려나, 삭신이 쑤시네.', '젊은 사람이 좀 비켜 봐.']],
@@ -136,12 +139,12 @@ const AU = (() => {
   };
   const GAP = { hit: 45, swing: 70, land: 90, throw: 60, sermon: 900, arrest: 900 };
   const api = {
-    init, music, UNIT, H, shout, get on() { return on; }, get playing() { return playing; },
+    init, music, UNIT, H, shout, skit, get on() { return on; }, get playing() { return playing; },
     fx(n, e = {}) { if (!ac || !on || !H[n]) return; const t = performance.now(); if (t - (last[n] || 0) < (GAP[n] || 60)) return; last[n] = t; try { H[n](e); } catch (x) { } },
     unit(k) { init(); if (!ac || !on) return; try { UNIT[k](); } catch (x) { } const v = VO[k]; setTimeout(() => { if (on && !say(line(k), { who: k })) babble(mumble(v), .3); }, 420); },
     // 역 안내방송: 차임을 울리고 "ㅇㅇㅇ역"
-    station(name, change) { if (!ac || !on) return; duck(change ? 7.5 : 5); [79, 76, 72].forEach((n, i) => tone(hz(n), .5, .16, 'sine', hz(n), at(i * .16))); busy = performance.now() + 700; setTimeout(() => say(call(name, change && 'transfer'), { first: 1 }), 480); },
-    tell(key, d = 0) { if (!ac || !on) return; duck(4 + d / 1000); busy = performance.now() + d + 200; setTimeout(() => say(call(key), { first: 1 }), d); },
+    station(name, change) { if (!ac || !on) return; if (hold()) { setTimeout(() => { if (playing && track === 'fight') this.station(name, change); }, hold() + 60); return; } duck(change ? 7.5 : 5); [79, 76, 72].forEach((n, i) => tone(hz(n), .5, .16, 'sine', hz(n), at(i * .16))); busy = performance.now() + 700; setTimeout(() => say(call(name, change && 'transfer'), { first: 1 }), 480); },
+    tell(key, d = 0) { if (!ac || !on) return; if (key === 'rush') d += hold(); duck(4 + d / 1000); busy = performance.now() + d + 200; setTimeout(() => say(call(key), { first: 1 }), d); },
     hush, set onsay(f) { onsay = f; }, get talking() { return performance.now() < busy; },
     // 터널의 어둠 속에서는 음악이 벽 너머처럼 살짝 먹먹해진다
     dark(v) { if (!ac || Math.abs(v - dark) < .04) return; dark = v; lpf.frequency.setTargetAtTime(16000 * Math.pow(.2, v), now(), .12); },
