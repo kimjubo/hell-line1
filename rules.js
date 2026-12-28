@@ -7,7 +7,7 @@ const ST = '청량리 제기동 신설동 동묘앞 동대문 종로5가 종로3
 const K = {
   citizen: { n: '시민', cost: 5, r: 0, hp: 37, pow: .62, cd: .8, spd: 1.9, w: 65, wl: .25, d: '가장 싸다. 머릿수로 칸을 채운다', s: [['jab', 'cross'], ['jab', 'front'], ['swing']] },
   drunk: { n: '취객', cost: 10, r: 0, hp: 92, pow: .92, cd: .75, spd: 1.6, w: 75, wl: .3, d: '소주병과 박치기. 소매치기도 붙잡는다', s: [['swing'], ['hook', 'swing'], ['head'], ['jab', 'hook', 'round']] },
-  rheum: { n: '류마티즘 환자', cost: 15, r: 0, hp: 115, pow: 1, cd: 1.7, spd: 1.35, w: 62, wl: .7, d: '일단 앉는다. 지나가는 적의 다리를 건다', s: [['swing']] },
+  rheum: { n: '류마티즘 걸', cost: 15, r: 0, hp: 115, pow: 1, cd: 1.7, spd: 1.35, w: 62, wl: .7, d: '일단 앉는다. 지나가는 적의 다리를 건다', s: [['swing']] },
   thief: { n: '소매치기', cost: 15, r: 1, hp: 1, pow: 0, cd: 1, spd: 2.8, w: 60, wl: 0, d: '맞지 않고 지나가며 적 몸값의 10%를 턴다', s: [] },
   hw: { n: '잡상인 하드웨어', cost: 25, r: 1, hp: 118, pow: .8, cd: 1.15, spd: 1.45, w: 78, wl: 0, range: 4.3, d: '멀리서 팔던 물건을 집어 던진다', s: [['front'], ['jab', 'cross']] },
   sw: { n: '잡상인 소프트웨어', cost: 25, r: 1, hp: 198, pow: .6, cd: 1, spd: 1.45, w: 78, wl: 0, d: '음악을 틀어 주변 아군을 빠르고 세게 한다', s: [['jab'], ['cross', 'front']] },
@@ -26,7 +26,7 @@ const K = {
   bboy: { n: '비보이', cost: 20, r: 1, hp: 198, pow: .82, cd: .7, spd: 2.2, w: 64, wl: 0, d: '빙글빙글 돌며 한 번에 여럿을 걷어찬다', s: [['spin', 'sweep'], ['sweep', 'round'], ['spin'], ['round', 'spin']] },
   dodo: { n: '도를 아십니까', cost: 20, r: 2, hp: 135, pow: .55, cd: 1.2, spd: 1.8, w: 66, wl: 0, d: '적 한 명의 손목을 잡고 뒤로 끌고 간다', s: [['jab', 'cross']] },
   shock: { n: '고압선 누전', cost: 45, r: 3, spell: 1, d: '번개가 열차 안 모든 적을 내리친다. 피해가 가장 크다' },
-  gas: { n: '소독차', cost: 35, r: 2, spell: 1, d: '하얀 연기가 6초 동안 모든 적의 체력을 깎는다' },
+  gas: { n: '방역', cost: 35, r: 2, spell: 1, d: '하얀 연기가 6초 동안 모든 적의 체력을 깎는다' },
   alert: { n: '긴급 재난문자', cost: 25, r: 2, spell: 1, d: '모든 적이 휴대폰을 보느라 4초간 얼어붙는다' },
 };
 /* ---------- 상성: 떼 > 힘 > 재주 > 떼 ---------- */
@@ -74,7 +74,7 @@ const COMBO = [
   { id: 'gang', n: '바람잡이', a: 'thief', b: 'citizen', d: '소매치기가 10% 대신 30%를 턴다' },
   { id: 'mall', n: '떨이 장사', a: 'hw', b: 'sw', d: '하드웨어가 물건을 두 개씩 던진다' },
   { id: 'show', n: '지하철 콘서트', a: 'musical', b: 'sw', d: '춤과 음악의 범위가 두 배' },
-  { id: 'miracle', n: '기적이 일어났다', a: 'preacher', b: 'rheum', d: '류마티즘 환자가 벌떡 일어나 날아다닌다' },
+  { id: 'miracle', n: '기적이 일어났다', a: 'preacher', b: 'rheum', d: '류마티즘 걸이 벌떡 일어나 날아다닌다' },
   { id: 'law', n: '합동 단속', a: 'cop', b: 'gongik', d: '둘이 쉬지 않고 더 세게 때린다' },
   { id: 'ride', n: '주말 라이딩', a: 'bike', b: 'hiker', d: '둘의 체력 1.4배, 자전거가 더 빨라진다' },
   { id: 'protein', n: '단백질 보충', a: 'gym', b: 'yogurt', d: '헬창의 힘과 체력 1.35배' },

@@ -96,7 +96,7 @@ const AU = (() => {
     cop: ['rounded', 1.05, .8, ['경찰입니다. 거기 서세요!', '현행범으로 체포합니다.']], gongik: ['buttery', .78, .6, ['하아, 귀찮은데.', '이거 끝나면 퇴근이죠?', '저, 소집 해제 얼마 안 남았거든요.']], musical: ['airy', .95, 1.3, ['지금 이 순간, 무대는 나의 것!', '오, 나의 청량리여!']], preacher: ['rounded', .95, .7, ['회개하라! 종점이 가까웠느니라!', '믿으십시오, 여러분!']],
     bike: ['glassy', 1.3, 1, ['지나갑니다! 비키세요!', '자전거 들어갑니다아!', '브레이크요? 그런 거 없어요!']], hiker: ['airy', 1, .9, ['정상까지 다 왔어요, 힘내요!', '오이 하나 먹고 가.', '산 공기가 최고야!']], spread: ['buttery', .85, .6, ['내 다리가 원래 좀 이래.', '자리 넓은데 왜 그래?']], streamer: ['airy', 1.35, 1.3, ['구독자 여러분, 지금 난리 났습니다!', '좋아요랑 구독, 부탁드려요!']], zombie: ['rounded', .72, .6, ['퇴근, 시켜 주세요.', '오늘도, 막차네.', '팀장님, 수정했습니다.']],
     gym: ['buttery', 1.1, .7, ['하나만 더! 하나만 더!', '오늘은 등 하는 날이다!', '단백질 챙겨 먹었어?']], yogurt: ['airy', 1.05, 1.1, ['요구르트 하나 드시고 하세요.', '아유, 힘들지? 이거 마셔.']], pigeon: ['rounded', .9, .7, ['가라, 구구야!', '우리 애들은 안 물어요.']], bboy: ['glassy', 1.25, 1, ['비트 주세요!', '자리 좀 넓혀 봐요, 돌아야 돼.']], dodo: ['airy', .85, 1, ['저기, 도를 아십니까?', '인상이 참 좋으세요. 잠깐만요.', '조상님이 많이 우세요.']],
-    shock: ['rounded', 1.05, .8, ['누전입니다. 손잡이에서 손을 떼세요!']], gas: ['rounded', 1.05, .8, ['소독차가 지나갑니다. 숨을 참으세요.']], alert: ['glassy', 1.1, 1, ['긴급 재난문자가 도착했습니다.']],
+    shock: ['rounded', 1.05, .8, ['누전입니다. 손잡이에서 손을 떼세요!']], gas: ['rounded', 1.05, .8, ['방역을 시작합니다. 숨을 참으세요.']], alert: ['glassy', 1.1, 1, ['긴급 재난문자가 도착했습니다.']],
   };
   // 모음 울림을 흉내 낸 웅얼거림. seq: [높이, 길이, 첫울림, 둘째울림]
   function babble(seq, vol = .3, type = 'sawtooth', wob = 0) { let t = now() + .02; for (const [f, d, a, b] of seq) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * (1 + wob * (Math.random() - .5)), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + d * .25); g.gain.linearRampToValueAtTime(.001, t + d); for (const [q, w, k] of [[a, 7, 1], [b, 9, .6]]) { const p = ac.createBiquadFilter(), m = ac.createGain(); p.type = 'bandpass'; p.frequency.value = q; p.Q.value = w; m.gain.value = k * 3; o.connect(p); p.connect(m); m.connect(g); } g.connect(fxg); o.start(t); o.stop(t + d + .02); t += d * .92; } }
@@ -123,7 +123,7 @@ const AU = (() => {
     bboy() { for (const [t, k] of [[0, 1], [.2, 0], [.3, 1], [.5, 0]]) k ? tone(120, .16, .7, 'sine', 45, at(t)) : noise(.1, .5, 1900, .8, 'bandpass', at(t)); noise(.14, .3, 2600, 3, 'bandpass', at(.62)); },
     dodo() { tone(523, 1.4, .2, 'sine', 520); tone(1396, 1.1, .1, 'sine', 1390); tone(2100, .7, .05, 'sine', 2095); },
     shock() { noise(.09, .9, 4500, .6, 'highpass'); for (let i = 0; i < 9; i++) noise(.03, .6, rnd(2000, 7000), 2, 'bandpass', at(i * .05)); tone(110, .9, .4, 'sawtooth', 50); noise(1.2, .8, 220, .7, 'lowpass', at(.08)); },
-    gas() { tone(62, 1.6, .4, 'sawtooth', 84); tone(93, 1.6, .2, 'square', 126); noise(1.9, .5, 5200, .5, 'highpass', at(.15)); },
+    gas() { for (const [t, d] of [[0, .35], [.42, .35], [.84, 1.3]]) { noise(d, .55, 5200, .5, 'highpass', at(t)); noise(.04, .4, 900, 2, 'bandpass', at(t)); } },
     alert() { for (let i = 0; i < 4; i++) { tone(1240, .1, .2, 'square', 1240, at(i * .24)); tone(980, .1, .18, 'square', 980, at(i * .24 + .11)); tone(75, .2, .3, 'square', 75, at(i * .24)); } },
     preacher() { tone(950, .5, .1, 'sawtooth', 1500); for (const n of [48, 55, 60, 64, 67]) { tone(hz(n), 1.5, .11, 'triangle', hz(n), at(.35)); tone(hz(n) * 2, 1.4, .04, 'sine', hz(n) * 2, at(.35)); } },
   };

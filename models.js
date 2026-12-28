@@ -1,6 +1,6 @@
 // 각진 저폴리곤 모델: 텍스처 없이 면마다 단색으로 칠한 다각형 (초기 3D 격투 게임 느낌)
 const T3 = window.THREE;
-const TEAMC = ['#2f86ea', '#ee4a3a'], FONT = '"Black Han Sans","Noto Sans KR","Malgun Gothic",sans-serif';
+const TEAMC = ['#2f86ea', '#ee4a3a'], FONT = '"Do Hyeon","Noto Sans KR","Malgun Gothic",sans-serif';
 // 면을 모아 법선이 면마다 따로인 지오메트리 하나로 만든다
 class Geo {
   constructor() { this.p = []; this.c = []; this.m = new T3.Matrix4(); this._v = new T3.Vector3(); this._c = new T3.Color(); }
