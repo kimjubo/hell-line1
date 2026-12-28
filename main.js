@@ -25,7 +25,7 @@ function shoot() {
   for (const kind in K) {
     if (K[kind].spell) { FACE[kind] = magic(kind, w, h); continue; }
     const u = mk(kind, 0, 20, 0); u.v = kind === 'citizen' ? 0 : 0; u.yaw = .5; u.q = qy(.5); u.near = ['cop', 'gongik', 'drunk'].includes(kind) ? 1 : 0; S.units = [u]; S.t = 1.9; for (let i = 0; i < 70; i++) { upright(u, kind === 'thief' || kind === 'rheum' ? .28 : 0, kind === 'drunk' ? .1 : 0, 0, 300, 1 / 60); limbs(u, 1 / 60); }
-    const m = new Human(u, sc); for (let i = 0; i < 40; i++) m.pose(u); m.ring.visible = false; if (m.cart && kind === 'bike') { m.cart.rotation.set(0, .5 - Math.PI / 2, 0); } else if (m.cart) m.cart.position.set(19.35, 0, -.45); sc.background = new T3.Color(BGC[K[kind].r]); const tall = lerp((u.b.st + u.b.top) * 1.13, 2.8, .4) + (kind === 'preacher' ? .25 : 0), c = new T3.PerspectiveCamera(22, w / h, .1, 50); c.position.set(20 + (m.cart ? -.2 : 0), tall * .56, 1 + tall * 2.42); c.lookAt(20 + (m.cart ? -.2 : kind === 'preacher' ? -.12 : 0), tall * .5, 0); ren.render(sc, c);
+    const m = new Human(u, sc); for (let i = 0; i < 40; i++) m.pose(u); if (m.cart && kind === 'bike') { m.cart.rotation.set(0, .5 - Math.PI / 2, 0); } else if (m.cart) m.cart.position.set(19.35, 0, -.45); sc.background = new T3.Color(BGC[K[kind].r]); const tall = lerp((u.b.st + u.b.top) * 1.13, 2.8, .4) + (kind === 'preacher' ? .25 : 0), c = new T3.PerspectiveCamera(22, w / h, .1, 50); c.position.set(20 + (m.cart ? -.2 : 0), tall * .56, 1 + tall * 2.42); c.lookAt(20 + (m.cart ? -.2 : kind === 'preacher' ? -.12 : 0), tall * .5, 0); ren.render(sc, c);
     const cn = document.createElement('canvas'); cn.width = w; cn.height = h; cn.getContext('2d').drawImage(cv, 0, 0); FACE[kind] = cn; m.drop();
   } S = keep;
 }
